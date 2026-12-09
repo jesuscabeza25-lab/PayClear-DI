@@ -6,13 +6,18 @@ package com.payclear.servicio;
  * @author Equipo PayClear
  */
 
+import com.payclear.modelo.Expense;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import net.sf.jasperreports.engine.JRDataSource;
 import net.sf.jasperreports.engine.JRException;
 import net.sf.jasperreports.engine.JasperCompileManager;
 import net.sf.jasperreports.engine.JasperExportManager;
@@ -20,9 +25,167 @@ import net.sf.jasperreports.engine.JasperFillManager;
 import net.sf.jasperreports.engine.JasperPrint;
 import net.sf.jasperreports.engine.JasperReport;
 import net.sf.jasperreports.engine.data.JRBeanCollectionDataSource;
+import net.sf.jasperreports.engine.data.JsonDataSource;
 import net.sf.jasperreports.engine.util.JRLoader;
 
 public class ServicioInformes {
+
+    public static final String PARAM_PARTICIPANTE = "P_PARTICIPANTE";
+    public static final String PARAM_CATEGORIA = "P_CATEGORIA";
+    public static final String PARAM_ESTADO = "P_ESTADO";
+    public static final String PARAM_NOMBRE_GRUPO = "P_NOMBRE_GRUPO";
+    public static final String VALOR_TODOS = "Todos";
+    public static final String VALOR_TODOS_GRUPOS = "Todos los grupos";
+
+    public Map<String, Object> construirParametrosFiltro(
+            String participante,
+            String categoria,
+            String estado,
+            String nombreGrupo) {
+        Map<String, Object> parametros = new HashMap<>();
+        parametros.put(PARAM_PARTICIPANTE, normalizarFiltro(participante));
+        parametros.put(PARAM_CATEGORIA, normalizarFiltro(categoria));
+        parametros.put(PARAM_ESTADO, normalizarFiltro(estado));
+        parametros.put(PARAM_NOMBRE_GRUPO, normalizarNombreGrupo(nombreGrupo));
+        return parametros;
+    }
+
+    public List<Expense> filtrarGastos(
+            List<Expense> gastos,
+            String participante,
+            String categoria,
+            String estado) {
+        if (gastos == null || gastos.isEmpty()) {
+            return Collections.emptyList();
+        }
+        String filtroParticipante = normalizarFiltro(participante);
+        String filtroCategoria = normalizarFiltro(categoria);
+        String filtroEstado = normalizarFiltro(estado);
+
+        List<Expense> filtrados = new ArrayList<>();
+        for (Expense gasto : gastos) {
+            if (gasto == null) {
+                continue;
+            }
+            if (!coincideTexto(gasto.getPayerName(), filtroParticipante)) {
+                continue;
+            }
+            if (!coincideTexto(gasto.getCategory(), filtroCategoria)) {
+                continue;
+            }
+            if (!coincideEstado(gasto.isSettled(), filtroEstado)) {
+                continue;
+            }
+            filtrados.add(gasto);
+        }
+        return filtrados;
+    }
+
+    public JasperPrint generarInformeFiltrado(
+            String rutaJasper,
+            List<Expense> gastos,
+            String participante,
+            String categoria,
+            String estado,
+            String nombreGrupo) throws JRException, IOException {
+        List<Expense> filtrados = filtrarGastos(gastos, participante, categoria, estado);
+        Map<String, Object> parametros = construirParametrosFiltro(participante, categoria, estado, nombreGrupo);
+        return generarDesdeJasper(rutaJasper, parametros, filtrados);
+    }
+
+    public void generarInformeFiltradoAsync(
+            String rutaJasper,
+            List<Expense> gastos,
+            String participante,
+            String categoria,
+            String estado,
+            String nombreGrupo,
+            Consumer<JasperPrint> onExito,
+            Consumer<String> onError) {
+        EjecutorAsincrono.ejecutar(
+                () -> generarInformeFiltrado(rutaJasper, gastos, participante, categoria, estado, nombreGrupo),
+                onExito,
+                causa -> {
+                    if (onError != null) {
+                        onError.accept(obtenerMensajeControlado(causa));
+                    }
+                }
+        );
+    }
+
+    public JasperPrint generarDesdeJsonRecurso(
+            String rutaJasper,
+            String rutaJsonRecurso,
+            String expresionSeleccion,
+            Map<String, Object> parametros) throws JRException, IOException {
+        try (InputStream flujoJasper = getClass().getResourceAsStream(rutaJasper);
+             InputStream flujoJson = getClass().getResourceAsStream(rutaJsonRecurso)) {
+            if (flujoJasper == null) {
+                throw new IOException("No se encontró el archivo compilado en recursos: " + rutaJasper);
+            }
+            if (flujoJson == null) {
+                throw new IOException("No se encontró el archivo JSON en recursos: " + rutaJsonRecurso);
+            }
+            JasperReport reporte = (JasperReport) JRLoader.loadObject(flujoJasper);
+            JsonDataSource dataSource = crearJsonDataSource(flujoJson, expresionSeleccion);
+            return rellenarConDataSource(reporte, parametros, dataSource);
+        }
+    }
+
+    public JasperPrint generarDesdeArchivoJson(
+            String rutaJasper,
+            Path archivoJson,
+            String expresionSeleccion,
+            Map<String, Object> parametros) throws JRException, IOException {
+        if (archivoJson == null || !Files.exists(archivoJson)) {
+            throw new IOException("No existe el archivo JSON de origen seleccionado.");
+        }
+        try (InputStream flujoJasper = getClass().getResourceAsStream(rutaJasper);
+             InputStream flujoJson = Files.newInputStream(archivoJson)) {
+            if (flujoJasper == null) {
+                throw new IOException("No se encontró el archivo compilado en recursos: " + rutaJasper);
+            }
+            JasperReport reporte = (JasperReport) JRLoader.loadObject(flujoJasper);
+            JsonDataSource dataSource = crearJsonDataSource(flujoJson, expresionSeleccion);
+            return rellenarConDataSource(reporte, parametros, dataSource);
+        }
+    }
+
+    public void generarDesdeJsonRecursoAsync(
+            String rutaJasper,
+            String rutaJsonRecurso,
+            String expresionSeleccion,
+            Map<String, Object> parametros,
+            Consumer<JasperPrint> onExito,
+            Consumer<String> onError) {
+        EjecutorAsincrono.ejecutar(
+                () -> generarDesdeJsonRecurso(rutaJasper, rutaJsonRecurso, expresionSeleccion, parametros),
+                onExito,
+                causa -> {
+                    if (onError != null) {
+                        onError.accept(obtenerMensajeControlado(causa));
+                    }
+                }
+        );
+    }
+
+    public void generarDesdeArchivoJsonAsync(
+            String rutaJasper,
+            Path archivoJson,
+            String expresionSeleccion,
+            Map<String, Object> parametros,
+            Consumer<JasperPrint> onExito,
+            Consumer<String> onError) {
+        EjecutorAsincrono.ejecutar(
+                () -> generarDesdeArchivoJson(rutaJasper, archivoJson, expresionSeleccion, parametros),
+                onExito,
+                causa -> {
+                    if (onError != null) {
+                        onError.accept(obtenerMensajeControlado(causa));
+                    }
+                }
+        );
+    }
 
     public JasperPrint generarDesdeJasper(String rutaRecurso, Map<String, Object> parametros, List<?> datos)
             throws JRException, IOException {
@@ -48,10 +211,66 @@ public class ServicioInformes {
 
     private JasperPrint rellenarReporte(JasperReport reporte, Map<String, Object> parametros, List<?> datos)
             throws JRException {
-        Map<String, Object> paramsSeguros = (parametros != null) ? new HashMap<>(parametros) : new HashMap<>();
         List<?> listaSegura = (datos != null) ? datos : Collections.emptyList();
         JRBeanCollectionDataSource dataSource = new JRBeanCollectionDataSource(listaSegura);
+        return rellenarConDataSource(reporte, parametros, dataSource);
+    }
+
+    private JasperPrint rellenarConDataSource(
+            JasperReport reporte,
+            Map<String, Object> parametros,
+            JRDataSource dataSource) throws JRException {
+        Map<String, Object> paramsSeguros = (parametros != null) ? new HashMap<>(parametros) : new HashMap<>();
+        paramsSeguros.putIfAbsent(PARAM_PARTICIPANTE, VALOR_TODOS);
+        paramsSeguros.putIfAbsent(PARAM_CATEGORIA, VALOR_TODOS);
+        paramsSeguros.putIfAbsent(PARAM_ESTADO, VALOR_TODOS);
+        paramsSeguros.putIfAbsent(PARAM_NOMBRE_GRUPO, VALOR_TODOS_GRUPOS);
         return JasperFillManager.fillReport(reporte, paramsSeguros, dataSource);
+    }
+
+    private JsonDataSource crearJsonDataSource(InputStream flujoJson, String expresionSeleccion) throws JRException {
+        if (expresionSeleccion == null || expresionSeleccion.isBlank()) {
+            return new JsonDataSource(flujoJson);
+        }
+        return new JsonDataSource(flujoJson, expresionSeleccion.trim());
+    }
+
+    private String normalizarFiltro(String valor) {
+        if (valor == null || valor.isBlank() || VALOR_TODOS.equalsIgnoreCase(valor.trim())) {
+            return VALOR_TODOS;
+        }
+        return valor.trim();
+    }
+
+    private String normalizarNombreGrupo(String nombreGrupo) {
+        if (nombreGrupo == null || nombreGrupo.isBlank()) {
+            return VALOR_TODOS_GRUPOS;
+        }
+        return nombreGrupo.trim();
+    }
+
+    private boolean coincideTexto(String valorCampo, String filtroNormalizado) {
+        if (VALOR_TODOS.equalsIgnoreCase(filtroNormalizado)) {
+            return true;
+        }
+        return valorCampo != null && valorCampo.trim().equalsIgnoreCase(filtroNormalizado);
+    }
+
+    private boolean coincideEstado(boolean saldado, String filtroEstado) {
+        if (VALOR_TODOS.equalsIgnoreCase(filtroEstado)) {
+            return true;
+        }
+        if ("SALDADO".equalsIgnoreCase(filtroEstado)
+                || "SALDADOS".equalsIgnoreCase(filtroEstado)
+                || "TRUE".equalsIgnoreCase(filtroEstado)) {
+            return saldado;
+        }
+        if ("PENDIENTE".equalsIgnoreCase(filtroEstado)
+                || "PENDIENTES".equalsIgnoreCase(filtroEstado)
+                || "FALSE".equalsIgnoreCase(filtroEstado)) {
+            return !saldado;
+        }
+        return true;
     }
 
     public void exportarAPdf(JasperPrint informe, String rutaDestinoPdf) throws JRException, IOException {
@@ -70,7 +289,6 @@ public class ServicioInformes {
             List<?> datos,
             Consumer<JasperPrint> onExito,
             Consumer<String> onError) {
-
         EjecutorAsincrono.ejecutar(
                 () -> generarDesdeJasper(rutaRecurso, parametros, datos),
                 onExito,
@@ -88,7 +306,6 @@ public class ServicioInformes {
             List<?> datos,
             Consumer<JasperPrint> onExito,
             Consumer<String> onError) {
-
         EjecutorAsincrono.ejecutar(
                 () -> generarDesdeJrxml(rutaRecurso, parametros, datos),
                 onExito,
@@ -105,7 +322,6 @@ public class ServicioInformes {
             String rutaDestinoPdf,
             Runnable onExito,
             Consumer<String> onError) {
-
         EjecutorAsincrono.ejecutar(
                 () -> {
                     exportarAPdf(informe, rutaDestinoPdf);
