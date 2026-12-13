@@ -1,0 +1,32 @@
+{
+  "grupo": "Piso Nervion",
+  "gastos": [
+    {
+      "id": "g1",
+      "title": "Cena en restaurante",
+      "amount": 50.0,
+      "payerName": "Guillermo",
+      "dateText": "22/11/2026",
+      "category": "COMIDA",
+      "settled": false
+    },
+    {
+      "id": "g2",
+      "title": "Compra compartida de piso",
+      "amount": 40.0,
+      "payerName": "Jose Luis",
+      "dateText": "20/11/2026",
+      "category": "CASA",
+      "settled": true
+    },
+    {
+      "id": "g3",
+      "title": "Transporte / Taxi puntual",
+      "amount": 20.0,
+      "payerName": "Jesus",
+      "dateText": "18/11/2026",
+      "category": "TRANSPORTE",
+      "settled": false
+    }
+  ]
+}
