@@ -19,7 +19,8 @@ public class VistaPrincipal extends javax.swing.JFrame {
     public VistaPrincipal() {
         com.formdev.flatlaf.FlatLightLaf.setup();
         initComponents();
-
+        inicializarNavegacionInformes();
+        
         java.awt.Dimension maxSep = new java.awt.Dimension(Integer.MAX_VALUE, 1);
         sepTabla1.setMaximumSize(maxSep);
         sepTabla2.setMaximumSize(maxSep);
@@ -36,6 +37,79 @@ public class VistaPrincipal extends javax.swing.JFrame {
         setLocationRelativeTo(null);
     }
 
+    private javax.swing.JLabel lblNavInformes;
+    private PanelInformes panelInformes;
+
+    private void inicializarNavegacionInformes() {
+        lblNavInformes = new javax.swing.JLabel();
+        lblNavInformes.setFont(new java.awt.Font("Segoe UI Symbol", java.awt.Font.PLAIN, 14));
+        lblNavInformes.setForeground(new java.awt.Color(61, 74, 70));
+        lblNavInformes.setText("📊    Informes");
+        lblNavInformes.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 14, 0, 0));
+        lblNavInformes.setMaximumSize(new java.awt.Dimension(203, 48));
+        lblNavInformes.setPreferredSize(new java.awt.Dimension(203, 48));
+        lblNavInformes.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        lblNavInformes.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                mostrarVistaInformes();
+            }
+        });
+
+        lblNavInicio.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        lblNavInicio.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                mostrarVistaInicio();
+            }
+        });
+
+        pnlMenu.add(lblNavInformes);
+        pnlMenu.revalidate();
+        pnlMenu.repaint();
+    }
+
+    private void mostrarVistaInicio() {
+        lblNavInicio.setBackground(new java.awt.Color(227, 243, 234));
+        lblNavInicio.setFont(new java.awt.Font("Segoe UI Symbol", java.awt.Font.BOLD, 14));
+        lblNavInicio.setForeground(new java.awt.Color(15, 43, 38));
+        lblNavInicio.setOpaque(true);
+
+        lblNavInformes.setOpaque(false);
+        lblNavInformes.setFont(new java.awt.Font("Segoe UI Symbol", java.awt.Font.PLAIN, 14));
+        lblNavInformes.setForeground(new java.awt.Color(61, 74, 70));
+
+        pnlAcciones.setVisible(true);
+        if (panelInformes != null) {
+            pnlMain.remove(panelInformes);
+        }
+        pnlMain.add(pnlContenido, java.awt.BorderLayout.CENTER);
+        pnlMain.revalidate();
+        pnlMain.repaint();
+    }
+
+    private void mostrarVistaInformes() {
+        if (panelInformes == null) {
+            panelInformes = new PanelInformes();
+        }
+        panelInformes.setDatosInforme(null, lblGrupo.getText());
+
+        lblNavInformes.setBackground(new java.awt.Color(227, 243, 234));
+        lblNavInformes.setFont(new java.awt.Font("Segoe UI Symbol", java.awt.Font.BOLD, 14));
+        lblNavInformes.setForeground(new java.awt.Color(15, 43, 38));
+        lblNavInformes.setOpaque(true);
+
+        lblNavInicio.setOpaque(false);
+        lblNavInicio.setFont(new java.awt.Font("Segoe UI Symbol", java.awt.Font.PLAIN, 14));
+        lblNavInicio.setForeground(new java.awt.Color(61, 74, 70));
+
+        pnlAcciones.setVisible(false);
+        pnlMain.remove(pnlContenido);
+        pnlMain.add(panelInformes, java.awt.BorderLayout.CENTER);
+        pnlMain.revalidate();
+        pnlMain.repaint();
+    }
+    
     /**
      * This method is called from within the constructor to initialize the form.
      * WARNING: Do NOT modify this code. The content of this method is always
