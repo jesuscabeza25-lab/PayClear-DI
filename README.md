@@ -87,24 +87,49 @@ PayClear es una solucion orientada a simplificar la division de gastos grupales 
   
 ---
 
-## 4. Estructura Proyectada de Paquetes (MVC)
+## 9  Arquitectura del Proyecto
+
+El repositorio está dividido en dos módulos principales:
+
+| Módulo / Paquete | Responsabilidad |
+| :--- | :--- |
+| **`PayClearComponentes`** | Librería independiente con componentes visuales personalizados (`TarjetaSaldoParticipante`). |
+| **`com.payclear.controlador`** | Coordinación entre las vistas Swing y la capa de servicios. |
+| **`com.payclear.modelo`** | Modelos de dominio (`Gasto`, `Participante`, `Expense`) y `ResumenCategoriaDTO`. |
+| **`com.payclear.servicio`** | Ejecución en segundo plano (`EjecutorAsincrono`) y motor de informes (`ServicioInformes`). |
+| **`com.payclear.vista`** | Interfaces gráficas (`VistaPrincipal`, `DialogoDivisionRapida`). |
+| **`resources/informes`** | Plantillas de reportes JasperReports (`.jrxml`, `.jasper`) y datos de prueba (`.json`). |
+
 
 ```text
-src/main/java/com/payclear/
-|-- AplicacionPayClear.java
-|-- componente/
-|   `-- TarjetaSaldoParticipante.java
-|-- controlador/
-|   `-- ControladorPrincipal.java
-|-- modelo/
-|   |-- Gasto.java
-|   `-- Participante.java
-`-- vista/
-    |-- DialogoDivisionRapida.form
-    |-- DialogoDivisionRapida.java
-    |-- VistaPrincipal.form
-    `-- VistaPrincipal.java
+PayClear-DI/
+├── PayClearComponentes/
+│   ├── src/com/payclear/componente/TarjetaSaldoParticipante.java
+│   └── test/com/payclear/componente/TarjetaSaldoParticipanteTest.java
+└── PayClear/
+    └── src/
+        ├── main/
+        │   ├── java/com/payclear/
+        │   │   ├── AplicacionPayClear.java
+        │   │   ├── controlador/ControladorPrincipal.java
+        │   │   ├── modelo/
+        │   │   │   ├── Expense.java
+        │   │   │   ├── Gasto.java
+        │   │   │   ├── Participante.java
+        │   │   │   └── ResumenCategoriaDTO.java
+        │   │   ├── servicio/
+        │   │   │   ├── EjecutorAsincrono.java
+        │   │   │   └── ServicioInformes.java
+        │   │   └── vista/
+        │   │       ├── DialogoDivisionRapida.{java,form}
+        │   │       └── VistaPrincipal.{java,form}
+        │   └── resources/informes/
+        │       ├── *.jrxml / *.jasper
+        │       └── *.json
+        └── test/java/com/payclear/servicio/
+            └── ServicioInformesGraficoTest.java
 ```
+
 
 ---
 
