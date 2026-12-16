@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Created with Jaspersoft Studio version 6.21.5.final using JasperReports Library version 6.21.5-74d586df47b25dbd05bd0957999819196e59934a -->
 <jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="informe_gastos_payclear" pageWidth="595" pageHeight="842" whenNoDataType="NoDataSection" columnWidth="535" leftMargin="30" rightMargin="30" topMargin="25" bottomMargin="25" uuid="7b3f1a20-4c91-4d8e-9a12-1029384756ab">
+	<subDataset name="DatasetCategorias" uuid="88888888-8888-8888-8888-888888888880">
+		<field name="categoria" class="java.lang.String"/>
+		<field name="totalImporte" class="java.math.BigDecimal"/>
+	</subDataset>
 	<parameter name="P_PARTICIPANTE" class="java.lang.String">
 		<defaultValueExpression><![CDATA["Todos"]]></defaultValueExpression>
 	</parameter>
@@ -12,6 +16,10 @@
 	</parameter>
 	<parameter name="P_NOMBRE_GRUPO" class="java.lang.String">
 		<defaultValueExpression><![CDATA["Todos los grupos"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="P_DS_GRAFICO_CATEGORIAS" class="net.sf.jasperreports.engine.data.JRBeanCollectionDataSource"/>
+	<parameter name="P_TIENE_DATOS_GRAFICO" class="java.lang.Boolean">
+		<defaultValueExpression><![CDATA[Boolean.FALSE]]></defaultValueExpression>
 	</parameter>
 	<field name="title" class="java.lang.String"/>
 	<field name="category" class="java.lang.String"/>
@@ -220,7 +228,7 @@
 		</band>
 	</pageFooter>
 	<summary>
-		<band height="74" splitType="Prevent">
+		<band height="314" splitType="Prevent">
 			<rectangle radius="6">
 				<reportElement x="0" y="10" width="535" height="56" backcolor="#E8F5E9" uuid="55555555-5555-5555-5555-555555555551"/>
 				<graphicElement>
@@ -255,6 +263,54 @@
 				</textElement>
 				<textFieldExpression><![CDATA[$V{V_MEDIA_GASTO}]]></textFieldExpression>
 			</textField>
+			<rectangle radius="6">
+				<reportElement x="0" y="76" width="535" height="228" backcolor="#FFFFFF" uuid="88888888-8888-8888-8888-888888888881">
+					<printWhenExpression><![CDATA[Boolean.TRUE.equals($P{P_TIENE_DATOS_GRAFICO})]]></printWhenExpression>
+				</reportElement>
+				<graphicElement>
+					<pen lineWidth="0.8" lineColor="#95D5B2"/>
+				</graphicElement>
+			</rectangle>
+			<pieChart>
+				<chart evaluationTime="Report">
+					<reportElement x="12" y="84" width="511" height="212" uuid="88888888-8888-8888-8888-888888888882">
+						<printWhenExpression><![CDATA[Boolean.TRUE.equals($P{P_TIENE_DATOS_GRAFICO})]]></printWhenExpression>
+					</reportElement>
+					<chartTitle position="Top">
+						<font fontName="DejaVu Sans" size="11" isBold="true"/>
+						<titleExpression><![CDATA["Distribución de Gastos por Categoría"]]></titleExpression>
+					</chartTitle>
+					<chartSubtitle>
+						<font fontName="DejaVu Sans" size="8"/>
+						<subtitleExpression><![CDATA["Reparto porcentual e importe acumulado según los filtros aplicados"]]></subtitleExpression>
+					</chartSubtitle>
+					<chartLegend position="Right">
+						<font fontName="DejaVu Sans" size="8"/>
+					</chartLegend>
+				</chart>
+				<pieDataset>
+					<dataset resetType="Report">
+						<datasetRun subDataset="DatasetCategorias" uuid="88888888-8888-8888-8888-888888888883">
+							<dataSourceExpression><![CDATA[$P{P_DS_GRAFICO_CATEGORIAS}]]></dataSourceExpression>
+						</datasetRun>
+					</dataset>
+					<keyExpression><![CDATA[$F{categoria}]]></keyExpression>
+					<valueExpression><![CDATA[$F{totalImporte}]]></valueExpression>
+				</pieDataset>
+				<piePlot isShowLabels="true" isCircular="true" labelFormat="{2}" legendLabelFormat="{0} ({1} €)">
+					<plot backcolor="#FFFFFF" foregroundAlpha="0.95">
+						<seriesColor seriesOrder="0" color="#1B4332"/>
+						<seriesColor seriesOrder="1" color="#2D6A4F"/>
+						<seriesColor seriesOrder="2" color="#40916C"/>
+						<seriesColor seriesOrder="3" color="#52B788"/>
+						<seriesColor seriesOrder="4" color="#74C69D"/>
+						<seriesColor seriesOrder="5" color="#95D5B2"/>
+					</plot>
+					<itemLabel color="#0F172A" backgroundColor="#F1F5F9">
+						<font fontName="DejaVu Sans" size="8" isBold="true"/>
+					</itemLabel>
+				</piePlot>
+			</pieChart>
 		</band>
 	</summary>
 	<noData>
