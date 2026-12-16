@@ -1,19 +1,18 @@
 
 package com.payclear.servicio;
-
-/**
- *
- * @author Equipo PayClear
- */
-
 import com.payclear.modelo.Expense;
+import com.payclear.informes.ResumenCategoriaDTO;
 import java.io.IOException;
 import java.io.InputStream;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -28,14 +27,25 @@ import net.sf.jasperreports.engine.data.JRBeanCollectionDataSource;
 import net.sf.jasperreports.engine.data.JsonDataSource;
 import net.sf.jasperreports.engine.util.JRLoader;
 
+/**
+ *
+ * @author Equipo PayClear
+ */
+
+
+
+
 public class ServicioInformes {
 
     public static final String PARAM_PARTICIPANTE = "P_PARTICIPANTE";
     public static final String PARAM_CATEGORIA = "P_CATEGORIA";
     public static final String PARAM_ESTADO = "P_ESTADO";
     public static final String PARAM_NOMBRE_GRUPO = "P_NOMBRE_GRUPO";
+    public static final String PARAM_DS_GRAFICO_CATEGORIAS = "P_DS_GRAFICO_CATEGORIAS";
+    public static final String PARAM_TIENE_DATOS_GRAFICO = "P_TIENE_DATOS_GRAFICO";
     public static final String VALOR_TODOS = "Todos";
     public static final String VALOR_TODOS_GRUPOS = "Todos los grupos";
+    public static final String CATEGORIA_GENERAL = "General";
 
     public Map<String, Object> construirParametrosFiltro(
             String participante,
@@ -81,6 +91,39 @@ public class ServicioInformes {
         return filtrados;
     }
 
+    public List<ResumenCategoriaDTO> agruparPorCategoria(List<Expense> gastosFiltrados) {
+        if (gastosFiltrados == null || gastosFiltrados.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        Map<String, BigDecimal> acumulado = new LinkedHashMap<>();
+        for (Expense gasto : gastosFiltrados) {
+            if (gasto == null) {
+                continue;
+            }
+            String categoria = normalizarCategoria(gasto.getCategory());
+            BigDecimal importe = aBigDecimal(gasto.getAmount());
+            acumulado.merge(categoria, importe, BigDecimal::add);
+        }
+
+        List<ResumenCategoriaDTO> resumen = new ArrayList<>();
+        for (Map.Entry<String, BigDecimal> entrada : acumulado.entrySet()) {
+            resumen.add(new ResumenCategoriaDTO(entrada.getKey(), entrada.getValue()));
+        }
+
+        resumen.sort(Comparator.comparing(ResumenCategoriaDTO::getTotalImporte).reversed());
+        return resumen;
+    }
+
+    public void cargarParametrosGrafico(Map<String, Object> parametros, List<Expense> gastosFiltrados) {
+        if (parametros == null) {
+            return;
+        }
+        List<ResumenCategoriaDTO> resumen = agruparPorCategoria(gastosFiltrados);
+        parametros.put(PARAM_DS_GRAFICO_CATEGORIAS, new JRBeanCollectionDataSource(resumen));
+        parametros.put(PARAM_TIENE_DATOS_GRAFICO, !resumen.isEmpty());
+    }
+
     public JasperPrint generarInformeFiltrado(
             String rutaJasper,
             List<Expense> gastos,
@@ -90,6 +133,7 @@ public class ServicioInformes {
             String nombreGrupo) throws JRException, IOException {
         List<Expense> filtrados = filtrarGastos(gastos, participante, categoria, estado);
         Map<String, Object> parametros = construirParametrosFiltro(participante, categoria, estado, nombreGrupo);
+        cargarParametrosGrafico(parametros, filtrados);
         return generarDesdeJasper(rutaJasper, parametros, filtrados);
     }
 
@@ -225,6 +269,8 @@ public class ServicioInformes {
         paramsSeguros.putIfAbsent(PARAM_CATEGORIA, VALOR_TODOS);
         paramsSeguros.putIfAbsent(PARAM_ESTADO, VALOR_TODOS);
         paramsSeguros.putIfAbsent(PARAM_NOMBRE_GRUPO, VALOR_TODOS_GRUPOS);
+        paramsSeguros.putIfAbsent(PARAM_DS_GRAFICO_CATEGORIAS, new JRBeanCollectionDataSource(Collections.emptyList()));
+        paramsSeguros.putIfAbsent(PARAM_TIENE_DATOS_GRAFICO, Boolean.FALSE);
         return JasperFillManager.fillReport(reporte, paramsSeguros, dataSource);
     }
 
@@ -247,6 +293,23 @@ public class ServicioInformes {
             return VALOR_TODOS_GRUPOS;
         }
         return nombreGrupo.trim();
+    }
+
+    private String normalizarCategoria(String categoria) {
+        if (categoria == null || categoria.isBlank()) {
+            return CATEGORIA_GENERAL;
+        }
+        return categoria.trim();
+    }
+
+    private BigDecimal aBigDecimal(Number valor) {
+        if (valor == null) {
+            return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        }
+        if (valor instanceof BigDecimal) {
+            return ((BigDecimal) valor).setScale(2, RoundingMode.HALF_UP);
+        }
+        return BigDecimal.valueOf(valor.doubleValue()).setScale(2, RoundingMode.HALF_UP);
     }
 
     private boolean coincideTexto(String valorCampo, String filtroNormalizado) {
