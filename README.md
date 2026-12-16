@@ -63,7 +63,7 @@ PayClear es una solucion orientada a simplificar la division de gastos grupales 
 
 ---
 
-## 5.1. Alcance del Sprint 4
+## 5. Alcance del Sprint 4
 
 - Implementacion de `ServicioInformes` en Java con soporte para colecciones de objetos (`JRBeanCollectionDataSource`) y fuentes JSON (`JsonDataSource`, tanto desde recursos internos como desde archivos externos), carga/compilacion de plantillas `.jrxml`/`.jasper` y exportacion a PDF.
 - Filtrado dinamico de gastos por participante, categoria, estado (`Pendiente` / `Saldado`) y grupo mediante parametros de JasperReports (`P_PARTICIPANTE`, `P_CATEGORIA`, `P_ESTADO`, `P_NOMBRE_GRUPO`), ejecutado en hilo secundario con `EjecutorAsincrono` para mantener fluida la interfaz Swing.
@@ -73,7 +73,7 @@ PayClear es una solucion orientada a simplificar la division de gastos grupales 
 
 ---
 
-### 5. Entregables del Sprint 4
+### 5.1 Entregables del Sprint 4
 
 - **Modulo de Reporting y Analitica (JasperReports):** Servicio de generacion de informes en Java (`ServicioInformes`, `EjecutorAsincrono` y `ResumenCategoriaDTO`), plantillas `.jrxml`/`.jasper` y pruebas unitarias en [PayClear/](PayClear/)
 - **Gestion y Seguimiento del Sprint:** [Tablero Kanban en GitHub Projects](https://github.com/users/jesuscabeza25-lab/projects/2/views/12)
