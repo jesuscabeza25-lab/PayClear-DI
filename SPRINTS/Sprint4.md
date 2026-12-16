@@ -1,4 +1,4 @@
-# PayClear - Documentación Técnica - SPRINT 3
+# PayClear - Documentación Técnica - SPRINT 4
  
 * **Módulo:** Desarrollo de Interfaces (DII)
 * **Equipo:** Jesús, José Luis, Guillermo
