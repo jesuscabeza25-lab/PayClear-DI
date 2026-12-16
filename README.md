@@ -2,6 +2,12 @@
 
 Prototipo interactivo y especificacion tecnica del gestor de gastos compartidos y liquidacion multilateral en local (Local-First), desarrollado para el modulo de Desarrollo de Interfaces (2º DAM).
 
+## Equipo de Desarrollo
+
+* Guillermo Eugui 
+* Jesus Cabeza
+* Jose Luis Segura
+
 ---
 
 ## 1. Descripcion General
@@ -102,8 +108,3 @@ src/main/java/com/payclear/
 
 ---
 
-## 5. Equipo de Desarrollo
-
-* Guillermo Eugui Sanchez
-* Jesus Cabeza
-* Jose Luis Fernandez
