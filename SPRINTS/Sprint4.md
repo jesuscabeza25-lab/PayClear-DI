@@ -79,7 +79,7 @@ Tras hacer *Clean and Build* en NetBeans, ejecuto la prueba completa (`PruebaInf
 2. Renderizado incrustado en `JRViewer` dentro de un `JDialog`, pintando bien tildes, la `ñ` y el símbolo `€`.
 3. Exportación limpia a PDF en segundo plano sin fallos de librerías ni cierres al cerrar el visor.
 
-![Prueba caracteres jaspersoft](img/pdf_jaspersoft.png)
+![Prueba caracteres jaspersoft](../img/pdf_jaspersoft.png)
 
 ---
 
