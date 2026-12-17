@@ -84,6 +84,46 @@ Al tratarse de un proyecto multimódulo Maven, primero se ejecuta *Clean and Bui
 
 ![Prueba caracteres jaspersoft](../img/pdf_jaspersoft.png)
 ---
+## 4.1.2 Diseño de la plantilla base `.jrxml` y compilación `.jasper`
+
+- **Responsable:** Jesús Cabeza Carballar (`UI/UX & Diseño de Informes`)
+
+Sobre la estructura multimódulo en Maven y la tubería de **JasperReports 6.21.5** configuradas en la `4.1.1`, en esta tarea he diseñado y compilado la plantilla principal de estado de cuentas y listado de gastos de PayClear, dejándola ubicada dentro de los recursos portables del proyecto para su carga desde Java sin rutas locales.
+
+### Qué se ha hecho
+
+- **Estructura completa por bandas (CE a):** Creada la plantilla `PayClear/src/main/resources/resources/reports/informe_gastos_payclear.jrxml` en **Jaspersoft Studio 6.21.5** utilizando de forma coherente las 6 bandas del informe (`Title`, `Page Header`, `Column Header`, `Detail`, `Summary` y `Page Footer`), dejando reservado el espacio inferior para los totales (`4.2.2`) y el gráfico estadístico (`4.3.2`).
+- **Mapeo de campos y edición XML (CE b, CE f, CE g):** Declarados los campos (`$F{title}`, `$F{category}`, `$F{payerName}`, `$F{dateText}`, `$F{settled}`, `$F{amount}`) alineados con los atributos del modelo de datos de PayClear (`JRBeanCollectionDataSource`), ajustando manualmente el `.jrxml` para garantizar alineación exacta entre cabeceras y columnas de detalle.
+- **Identidad visual y tipografía portable:** Aplicada la paleta corporativa verde de PayClear (`#1B4332`, `#2D6A4F`, `#E8F5E9`), pie de página con fecha/hora de generación y numeración dinámica (`Página X de Y`), y tipografía **DejaVu Sans** para asegurar la correcta renderización de tildes, la `ñ` y el símbolo `€` tanto en el visor como al exportar a PDF (aprovechando la dependencia `jasperreports-fonts` configurada en `4.1.1`).
+- **Compilación y ubicación en recursos:** Compilado el binario `PayClear/src/main/resources/resources/reports/informe_gastos_payclear.jasper` con **0 errores y 0 warnings**, accesible desde el classpath mediante `getResourceAsStream("/resources/reports/informe_gastos_payclear.jasper")`.
+
+### Validación
+
+1. Compilación limpia en **Jaspersoft Studio 6.21.5** sin advertencias de solapamiento ni desbordamiento de texto.
+2. Verificación de renderizado de caracteres especiales (`áéíóú`, `ñ`, `€`) y formato numérico monetario (`#,##0.00 €`).
+3. Archivos `.jrxml` y `.jasper` versionados en `PayClear/src/main/resources/resources/reports/` e integrados mediante Pull Request hacia `main`.
+
+---
+
+## 4.1.3 Integración del visor de informes (`JRViewer`) y exportación a PDF
+
+- **Responsable:** Jesús Cabeza Carballar (`UI/UX & Diseño de Informes`)
+
+Una vez diseñada y compilada la plantilla `informe_gastos_payclear.jasper` en la `4.1.2`, el siguiente paso ha sido integrarla en la aplicación de escritorio de PayClear para que el usuario pueda previsualizar el informe directamente en pantalla y exportarlo a PDF, dejando listo el flujo completo para la auditoría de portabilidad en otro equipo (`4.1.4`).
+
+### Qué se ha hecho
+
+- **Carga y renderizado desde la aplicación:** Conexión entre la vista de informes (`PanelInformes`) y `ServicioInformes` para cargar la plantilla compilada `.jasper` desde el classpath del proyecto y rellenarla con la fuente de datos correspondiente (`JRBeanCollectionDataSource` / `JsonDataSource`).
+- **Ejecución asíncrona sin bloqueos:** Invocación de la generación y exportación en segundo plano mediante `EjecutorAsincrono` (`SwingWorker`) para mantener libre el hilo EDT y evitar que la interfaz Swing se congele.
+- **Previsualización integrada (`JRViewer`):** Incrustación del visor `JRViewer` dentro de la propia pantalla de **Informes** (sin abrir ventanas externas) para consultar el documento completo con navegación por páginas, zoom y diseño fiel a la plantilla.
+- **Exportación a PDF:** Integración de la exportación del `JasperPrint` generado a archivo `.pdf` mediante `JasperExportManager.exportReportToPdfFile`, respetando la maquetación, la tipografía portable (`DejaVu Sans`) y los saltos de página.
+
+### Validación
+
+1. Previsualización fluida del informe dentro de `PanelInformes` sin congelar la interfaz ni cerrar la aplicación al cambiar de sección.
+2. Exportación a PDF mediante selector de archivos verificando que mantiene el diseño, los colores y las fuentes incrustadas.
+
+---
 
 ## 4.1.4 QA de portabilidad del informe base
 
@@ -215,6 +255,29 @@ Las pruebas unitarias se implementan en `PayClear/src/test/java/com/payclear/ser
 Los cambios se integran mediante Pull Request tras verificar la ejecución completa en verde con `mvn test` (`Tests run: 7, Failures: 0, Errors: 0`). Se comparten con Jesús los nombres exactos de los parámetros (`P_PARTICIPANTE`, `P_CATEGORIA`, `P_ESTADO` y `P_NOMBRE_GRUPO`) y la firma de los métodos del servicio para conectar los desplegables de Swing y las variables del `.jrxml` en la tarea `[4.2.2]`.
 
 ---
+## 4.2.2 Parametrización, variables calculadas y control de estado vacío en informes
+
+- **Responsable:** Jesús Cabeza Carballar (`UI/UX & Diseño de Informes`)
+
+Partiendo de los parámetros tipados y la lógica de filtrado seguro definidos por Guillermo en `ServicioInformes` durante la `4.2.1`, en esta tarea he completado la integración dinámica en la plantilla `.jrxml` y en la interfaz Swing (`PanelInformes`), dejando listos los totales y el manejo de resultados vacíos para la auditoría de QA (`4.2.3`).
+
+### Qué se ha hecho
+
+- **Parámetros dinámicos (`$P{...}`):** Declarados los parámetros `P_NOMBRE_GRUPO`, `P_PARTICIPANTE`, `P_CATEGORIA` y `P_ESTADO` en `informe_gastos_payclear.jrxml`. Los valores seleccionados en los `JComboBox` de `PanelInformes` se envían a través de `ServicioInformes` y se muestran en la cabecera del documento (`Title` y `Page Header`) para dejar constancia del contexto filtrado.
+- **Variables de agregación y recálculo (`$V{...}`):**
+  - *Numeración de filas:* Uso de la variable integrada `$V{REPORT_COUNT}` en la banda `Detail`.
+  - *Resumen estadístico (`Summary`):* Creación de tres variables calculadas (`V_TOTAL_GASTOS` con `Count`, `V_SUMA_IMPORTE` con `Sum` y `V_MEDIA_GASTO` con `Average`) que se recalculan automáticamente según el subconjunto de gastos filtrados.
+- **Gestión de consultas sin resultados (`NoDataSection`):** Configurada la propiedad `whenNoDataType="NoDataSection"` junto con la banda `<noData>`. Si una combinación de filtros no devuelve registros, el visor y el PDF exportado muestran un aviso claro indicando los filtros activos en lugar de un documento en blanco.
+- **Concurrencia y experiencia de usuario en Swing:** Durante la generación en segundo plano (`SwingWorker` vía `EjecutorAsincrono`), `PanelInformes` deshabilita los desplegables y botones mediante `setControlesActivos(false)` y muestra el `JProgressBar`, reactivándolos al finalizar la renderización en `JRViewer` o al producirse un error controlado.
+
+### Validación
+
+1. **Renderizado completo:** Verificación del listado completo, los formatos monetarios (`#,##0.00 €`) y los totales globales.
+2. **Filtrado multicriterio:** Comprobación del recálculo dinámico de conteo, suma y media al combinar filtros de participante, categoría y estado.
+3. **Estado vacío (`No Data`):** Validación del renderizado de la banda alternativa ante listas vacías o filtros sin coincidencias.
+4. **Exportación PDF:** Verificación de la integridad visual y la codificación de caracteres en el archivo `.pdf` exportado (integrado mediante Pull Request `#43` / `#59`).
+
+---
 
 ## 4.2.3 Auditoría de totales y pruebas de casos límite
 
@@ -340,6 +403,29 @@ Las pruebas comprueban:
 Con los 7 tests pasando en verde en local mediante Maven, abro Pull Request y comparto con Jesús el contrato exacto para configurar el gráfico en Jaspersoft Studio (`[4.3.2]`): parámetro de dataset `P_DS_GRAFICO_CATEGORIAS` (`JRBeanCollectionDataSource`), bandera de visibilidad `P_TIENE_DATOS_GRAFICO` (`Boolean`) y campos del `subDataset` llamados `categoria` (`String`) y `totalImporte` (`BigDecimal`).
 
 ---
+## 4.3.2 Diseño e integración del gráfico estadístico en la banda `Summary`
+
+- **Responsable:** Jesús Cabeza Carballar (`UI/UX & Diseño de Informes`)
+
+Con el dataset agregado por categoría preparado en Java durante la `4.3.1` (`ResumenCategoriaDTO` y los parámetros `P_DS_GRAFICO_CATEGORIAS` y `P_TIENE_DATOS_GRAFICO`), en esta tarea he incorporado la capa de analítica visual integrando un gráfico circular dinámico (`pieChart`) en la banda `Summary` de `informe_gastos_payclear.jrxml`, listo para su validación cruzada en la `4.3.3`.
+
+### Qué se ha hecho
+
+- **Conexión con el `subDataset` agregado (`4.3.1`):** Declarado `<subDataset name="DatasetCategorias">` en `informe_gastos_payclear.jrxml` vinculado a los campos `categoria` (`String`) y `totalImporte` (`BigDecimal`) de `ResumenCategoriaDTO`. Se alimenta dinámicamente mediante el parámetro `P_DS_GRAFICO_CATEGORIAS` (`JRBeanCollectionDataSource`) y su visibilidad condicional se controla con `P_TIENE_DATOS_GRAFICO`.
+- **Gráfico de sectores (`pieChart`):** Configurado para mostrar el reparto porcentual sobre cada porción (`{2}`) y el importe acumulado por categoría en la leyenda lateral (`{0} ({1} €)`), aplicando la paleta verde corporativa de PayClear (`#1B4332`, `#2D6A4F`, `#40916C`, `#52B788`, `#74C69D`, `#95D5B2`).
+- **Tipografía portable (`DejaVu Sans`):** Configurada en título, subtítulo, leyenda y etiquetas del gráfico para evitar sustituciones tipográficas o recortes al exportar a PDF.
+- **Integridad de página:** Ajustada la altura de la banda `Summary` (`height="314"`) con `splitType="Prevent"` para impedir que el gráfico se divida entre dos páginas y asegurar una compilación limpia sin warnings de `informe_gastos_payclear.jasper`.
+
+### Validación
+
+1. Renderizado completo del gráfico con todos los gastos y recálculo dinámico al aplicar filtros de participante, categoría o estado.
+2. Comprobación visual de ausencia de solapamientos de etiquetas y mantenimiento íntegro en una sola página (`splitType="Prevent"`).
+3. Exportación a PDF y verificación de nitidez vectorial bajo escalado HiDPI (integrado mediante Pull Request hacia `main`).
+
+<img width="1153" height="743" alt="Gráfico estadístico en la banda Summary" src="https://github.com/user-attachments/assets/3a183234-41dd-413b-98d5-12d263b37723" />
+
+---
+
 
 ## 4.3.3 Validación del gráfico en otro equipo
 
