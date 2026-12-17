@@ -391,8 +391,22 @@ Las pruebas comprueban:
 ### Integración y coordinación
 
 Con los 7 tests pasando en verde en local mediante Maven, abro Pull Request y comparto con Jesús el contrato exacto para configurar el gráfico en Jaspersoft Studio (`[4.3.2]`): parámetro de dataset `P_DS_GRAFICO_CATEGORIAS` (`JRBeanCollectionDataSource`), bandera de visibilidad `P_TIENE_DATOS_GRAFICO` (`Boolean`) y campos del `subDataset` llamados `categoria` (`String`) y `totalImporte` (`BigDecimal`).
-
 ---
+## 4.3.2 Diseño e Integración del Gráfico Estadístico en la Banda Summary (#46)
+
+Se ha incorporado la capa de analítica visual al informe de gastos compartidos de PayClear integrando un gráfico circular dinámico (`pieChart`) en la banda `Summary` de la plantilla JasperReports.
+
+#### Aspectos técnicos implementados
+1. **Conexión con el `subDataset` agregado (`4.3.1`):**
+   - Declaración de `<subDataset name="DatasetCategorias">` en `informe_gastos_payclear.jrxml` vinculado a los campos `categoria` y `totalImporte` de `ResumenCategoriaDTO`.
+   - Alimentación dinámica mediante el parámetro `P_DS_GRAFICO_CATEGORIAS` (`JRBeanCollectionDataSource`) y renderizado condicional controlado por `P_TIENE_DATOS_GRAFICO`.
+2. **Diseño visual, tipografía portable y paginación:**
+   - **Gráfico de sectores (`pieChart`):** Representa el reparto porcentual sobre cada porción (`{2}`) y el importe acumulado por categoría en la leyenda lateral (`{0} ({1} €)`), aplicando la paleta verde corporativa de PayClear (`#1B4332`, `#2D6A4F`, `#40916C`, `#52B788`, `#74C69D`, `#95D5B2`).
+   - **Tipografía portable (`DejaVu Sans`):** Configurada en título, subtítulo, leyenda y etiquetas para evitar sustituciones tipográficas o recortes al exportar a PDF.
+   - **Integridad de página:** Ajuste de altura de la banda `Summary` (`height="314"`) con `splitType="Prevent"` para impedir que el gráfico se divida entre dos páginas y garantizar una compilación limpia sin warnings.
+
+
+<img width="1153" height="743" alt="image" src="https://github.com/user-attachments/assets/3a183234-41dd-413b-98d5-12d263b37723" />
 
 ## 4.3.3 Validación del gráfico en otro equipo
 
