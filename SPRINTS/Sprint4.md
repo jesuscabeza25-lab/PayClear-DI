@@ -28,14 +28,31 @@
 - [4.1.1 Configuración de JasperReports en Ant y `ServicioInformes` base](#411-configuración-de-jasperreports-en-ant-y-servicioinformes-base)
   - [Qué se ha hecho](#qué-se-ha-hecho)
   - [Validación](#validación)
+- [4.1.4 QA de portabilidad del informe base](#414-qa-de-portabilidad-del-informe-base)
+  - [Equipo de prueba](#equipo-de-prueba)
+  - [Resultados](#resultados)
+  - [Incidencias](#incidencias)
+  - [Conclusión](#conclusión)
 - [4.2.1 Parámetros dinámicos (`P{...}`) y segunda fuente de datos en Java](#421-parámetros-dinámicos-p-y-segunda-fuente-de-datos-en-java)
   - [Parámetros tipados y filtrado seguro (`CE c`, `CE g`)](#parámetros-tipados-y-filtrado-seguro-ce-c-ce-g)
   - [Soporte para segunda fuente de datos (`CE b`)](#soporte-para-segunda-fuente-de-datos-ce-b)
   - [Pruebas unitarias con JUnit 5 y Maven](#pruebas-unitarias-con-junit-5-y-maven)
+- [4.2.3 Auditoría de totales y pruebas de casos límite](#423-auditoría-de-totales-y-pruebas-de-casos-límite)
+  - [Equipo y versión probada](#equipo-y-versión-probada)
+  - [Combinaciones de filtros y totales](#combinaciones-de-filtros-y-totales)
+  - [Casos límite](#casos-límite)
+  - [Incidencias](#incidencias-1)
+  - [Conclusión](#conclusión-1)
 - [4.3.1 Dataset agregado para el gráfico estadístico en Java](#431-dataset-agregado-para-el-gráfico-estadístico-en-java)
   - [DTO de resumen y agregación sobre gastos filtrados](#dto-de-resumen-y-agregación-sobre-gastos-filtrados)
   - [Parámetros del `subDataset` y control ante 0 resultados](#parámetros-del-subdataset-y-control-ante-0-resultados)
   - [Pruebas unitarias con JUnit 5 y Maven](#pruebas-unitarias-con-junit-5-y-maven-1)
+- [4.3.3 Validación del gráfico en otro equipo](#433-validación-del-gráfico-en-otro-equipo)
+  - [Equipo y versión probada](#equipo-y-versión-probada-1)
+  - [Resultados](#resultados-1)
+  - [Incidencias](#incidencias-2)
+  - [Conclusión](#conclusión-2)
+- [Fuentes](#fuentes)
 
 
 ---
@@ -63,6 +80,95 @@ Tras hacer *Clean and Build* en NetBeans, ejecuto la prueba completa (`PruebaInf
 3. Exportación limpia a PDF en segundo plano sin fallos de librerías ni cierres al cerrar el visor.
 
 ![Prueba caracteres jaspersoft](img/pdf_jaspersoft.png)
+
+---
+
+## 4.1.4 QA de portabilidad del informe base
+
+- **Responsable:** José Luis Segura (`QA Tester / Release Manager`)
+
+He probado el informe de gastos en mi portátil, que no es el ordenador de Guillermo ni el de Jesús, para comprobar que funciona solo con lo que hay en el repositorio, sin instalar nada más. Es la validación cruzada que pide el sprint [1] y, en el fondo, una prueba de portabilidad: comprobar que el programa funciona en un entorno distinto del que se hizo [2].
+
+### Equipo de prueba
+
+| Dato | Valor |
+|---|---|
+| Fecha | 13/12/2026 |
+| Equipo | Mi portátil (HP 250 G9) |
+| Sistema operativo | Windows 11 Pro, pantalla 1920×1080 con la escala de Windows al 125 % |
+| JDK | Temurin 17.0.21 |
+| NetBeans | Apache NetBeans 30 (con su Maven 3.9.15) |
+| Rama y commit probados | `main` · `b74163a` |
+
+### Resultados
+
+| ID | Qué pruebo | Resultado esperado | Resultado |
+|---|---|---|---|
+| QA-01 | Hacer pull de `main` y abrir el proyecto en NetBeans | Abre sin "Resolve Problems" ni librerías en rojo | OK. Como el proyecto ha pasado de Ant a Maven, hay que cerrar el proyecto viejo y abrir la carpeta `PayClear-DI`. Después abre sin errores |
+| QA-02 | Compilar con Java 17 | `BUILD SUCCESS` sin configurar nada fuera del repo | OK. Los tres módulos compilan con Java 17 |
+| QA-03 | Buscar rutas absolutas en el código, en los `pom.xml` y en `nbproject` | Ninguna ruta `C:\...` ni `/home/...` | OK. Solo aparecen en `nbproject/private`, que es la configuración de cada ordenador y está en el `.gitignore` |
+| QA-04 | Comprobar cómo se carga la plantilla | Todo carga con `getResourceAsStream()` y el `.jasper` está dentro del jar | OK. `informe_gastos_payclear.jasper` va dentro de `PayClear-1.0-SNAPSHOT.jar` |
+| QA-05 | Generar el informe con el botón | Sale el indicador de carga y la ventana no se congela | OK. Sale la barra de carga, los botones se desactivan mientras tanto y la ventana sigue respondiendo |
+| QA-06 | Ver el informe en `JRViewer` | Está incrustado, las bandas no se solapan y los textos no se cortan | OK. El visor está dentro de la pantalla de Informes y se lee todo bien |
+| QA-07 | Cerrar el visor | La aplicación sigue abierta | OK. El visor no abre una ventana aparte: va dentro de la app. Al cambiar de sección y volver, la app sigue funcionando |
+| QA-08 | Exportar a PDF y abrirlo en un visor externo | Tildes, eñes y € se ven bien | OK. Lo he guardado con el selector de archivos y en Acrobat se ve todo bien |
+| QA-09 | Ver en Acrobat (Propiedades → Fuentes) si las fuentes van incrustadas | Las fuentes salen como "Incrustada" | OK. DejaVuSans y DejaVuSans-Bold salen como "Subconjunto incrustado". También aparece Helvetica sin incrustar, pero no se usa en ningún texto del informe |
+| QA-10 | Ejecutar `java -jar` desde la terminal, fuera de NetBeans | La app arranca y el informe se genera igual | Falla. Sale "no hay ningún atributo de manifiesto principal". El jar no dice qué clase arrancar y tampoco lleva dentro las librerías |
+| QA-11 | Generar el informe sin datos (participante "Pablo", que no tiene gastos) | Sale un mensaje o el informe sin filas, no una hoja en blanco ni un error | OK. Sale el informe con la cabecera y las columnas, sin filas y sin error |
+| QA-12 | Exportar con el PDF abierto en Acrobat | Sale un aviso de error, la app no se congela y los botones se vuelven a activar | OK, con una observación. Sale el aviso, la app no se congela y los botones vuelven a estar activos, pero el mensaje es poco claro |
+| QA-13 | Escala al 125 % y al 150 % (y 1366×768) | Ni botones ni textos cortados | OK, con una observación. Al 125 % se ve bien. Al 150 % los botones y el informe se ven bien, pero la ventana es más alta que la pantalla y se corta la parte de abajo del menú. No he probado 1366×768 |
+
+Además he comprobado que los filtros devuelven lo que tienen que devolver: con "José Luis" salen solo sus dos gastos, con "Pendiente" salen solo los gastos pendientes y con "Pablo" no sale ninguno.
+
+Con Java 17 los tres módulos compilan sin errores. En la misma consola se ve el fallo de `java -jar` (QA-10).
+
+![Compilación con Java 17 y prueba de java -jar](../img/QA-02_QA-10_consola.png)
+
+Al pulsar "Generar informe" sale la barra de carga y los botones se desactivan hasta que termina. El informe se genera en segundo plano con un `SwingWorker`, así que el hilo que pinta la ventana queda libre y no se congela [3], [4], [5].
+
+![Barra de carga mientras se genera el informe](../img/QA-05_cargando.png)
+
+El informe se ve dentro de la pantalla de Informes, sin abrir otra ventana, porque se usa `JRViewer`, que es un panel que va dentro de la app [3], [6].
+
+![Informe dentro de la app](../img/QA-06_visor.png)
+
+Con el participante "Pablo", que no tiene gastos, sale el informe con sus columnas y sin filas.
+
+![Informe sin datos](../img/QA-11_sin_datos.png)
+
+Al exportar, el PDF se guarda donde elijo y en Acrobat se ve igual que en la app, con las tildes, la ñ y el €.
+
+![PDF exportado](../img/QA-08_exportado.png)
+
+![PDF abierto en Acrobat](../img/QA-08_pdf_acrobat.png)
+
+En las propiedades del PDF, las fuentes DejaVu salen como incrustadas. Así el PDF se ve igual en cualquier ordenador, aunque no tenga esas fuentes instaladas [7], [8].
+
+![Fuentes del PDF en Acrobat](../img/QA-09_fuentes.png)
+
+Con el PDF abierto en Acrobat, al volver a exportar sale un aviso y, después de cerrarlo, los botones siguen activos.
+
+![Aviso al exportar con el PDF abierto](../img/QA-12_error_pdf_abierto.png)
+
+![Botones activos después del aviso](../img/QA-12_botones_activos.png)
+
+Con la escala al 125 % se ve todo bien. Al 150 % el informe y los botones caben, pero la ventana se sale por abajo.
+
+![Escala al 125 %](../img/QA-13_escala_125.png)
+
+![Escala al 150 %](../img/QA-13_escala_150.png)
+
+### Incidencias
+
+- **QA-10, el jar no arranca fuera de NetBeans:** al pasar el proyecto a Maven, el `pom.xml` de PayClear no indica la clase principal [9], [10] y no mete las librerías (Jasper, FlatLaf…) dentro del jar. Desde NetBeans funciona, pero el jar no se puede repartir tal cual. No bloquea este sprint, pero habrá que arreglarlo antes de preparar el instalador.
+- **QA-12, el mensaje de error no es claro:** con el PDF abierto, el aviso pone "Error inesperado al generar el informe: java.io.FileNotFoundException…". Dice "generar" cuando lo que falla es exportar, y enseña el nombre técnico del error. Sería mejor algo como "No se puede guardar el PDF porque está abierto en otro programa. Ciérralo y vuelve a intentarlo."
+- **El informe no tiene totales:** muestra la lista de gastos, pero no el total gastado ni cuántos gastos hay. Por eso no he podido comprobar ningún total, y los cálculos y totales son uno de los puntos del RA5.
+- **El informe usa los gastos de ejemplo:** la pantalla de Informes carga tres gastos fijos, que son los mismos que salen en Inicio. Cuando la app trabaje con los gastos reales del grupo, habrá que pasárselos al panel de Informes.
+- **Escala al 150 %:** la ventana no cabe en la pantalla y se corta la parte de abajo del menú.
+
+### Conclusión
+
+El informe es portable. En mi portátil, con Java 17, compila sin tocar nada fuera del repositorio. La plantilla y el `.jasper` se cargan desde dentro del programa [11], se ve bien en el visor y el PDF sale con tildes, eñes, € y las fuentes incrustadas. Lo que falta es que la app se pueda arrancar con `java -jar` fuera de NetBeans, y hay tres mejoras que dejo apuntadas: el mensaje de error al exportar, los totales del informe y la escala al 150 %.
 
 ---
 
@@ -106,6 +212,90 @@ Los cambios se han integrado mediante Pull Request tras pasar todos los tests de
 
 ---
 
+## 4.2.3 Auditoría de totales y pruebas de casos límite
+
+- **Responsable:** José Luis Segura (`QA Tester / Release Manager`)
+
+He comprobado en mi portátil que los totales del informe cuadran con los gastos y que el informe aguanta filtros raros y listas vacías. He probado la versión del PR #59, que es la que lleva las variables de la 4.2.2 (recuento, suma y media) y la banda de "sin datos". Comprobar que los totales y los recuentos son exactos es una de las tareas del QA en el SOW [1].
+
+Para comparar los totales con algo que no dependa de JasperReports he hecho las cuentas aparte con `BigDecimal`, redondeando al céntimo como se hace con la calculadora. Las pruebas de la interfaz las he hecho a mano en la pantalla de Informes.
+
+### Equipo y versión probada
+
+| Dato | Valor |
+|---|---|
+| Fecha | 16/12/2026 |
+| Equipo | Mi portátil (HP 250 G9), distinto del de Guillermo y el de Jesús |
+| Sistema operativo | Windows 11 Pro, 1920×1080 con la escala al 125 % |
+| JDK | Temurin 17.0.21 |
+| Versión probada | Rama `feature/4.2.2-filtros-variables-nodata` (PR #59), commit `43db59f` |
+
+### Combinaciones de filtros y totales
+
+Para estas pruebas he usado 8 gastos con céntimos (45,00 €, 60,00 €, 25,00 €, 23,45 €, 12,30 €, 17,99 €, 0,10 € y 0,20 €) repartidos entre tres personas, cinco categorías y los dos estados.
+
+| ID | Filtros | Esperado (registros / suma / media) | Informe | Resultado |
+|---|---|---|---|---|
+| QA-01 | Todos | 8 / 184,04 € / 23,01 € | 8 / 184,04 € / 23,00 € | Falla la media por 1 céntimo |
+| QA-02 | Filtros vacíos, con espacios o `null` | Igual que "Todos" | Igual que "Todos" | OK, sin `NullPointerException` |
+| QA-03 | Solo José Luis | 4 / 83,75 € / 20,94 € | 4 / 83,75 € / 20,94 € | OK |
+| QA-04 | Solo COMIDA | 3 / 68,55 € / 22,85 € | 3 / 68,55 € / 22,85 € | OK |
+| QA-05 | Solo saldados | 4 / 57,60 € / 14,40 € | 4 / 57,60 € / 14,40 € | OK |
+| QA-06 | Solo pendientes | 4 / 126,44 € / 31,61 € | 4 / 126,44 € / 31,61 € | OK |
+| QA-07 | José Luis + COMIDA + Pendiente | 1 / 23,45 € / 23,45 € | 1 / 23,45 € / 23,45 € | OK |
+| QA-08 | Dos gastos de 10,00 € y 10,25 € | 2 / 20,25 € / 10,13 € | 2 / 20,25 € / 10,12 € | Falla la media por 1 céntimo |
+| QA-09 | Lista de gastos con un gasto `null` dentro | Se ignora el `null` | Se ignora | OK |
+
+Los dos fallos son casos en los que la media acaba justo en medio céntimo (184,04 / 8 = 23,005 y 20,25 / 2 = 10,125). Con la calculadora se redondea hacia arriba y el informe redondea hacia abajo. Pasa porque los importes son `Double` y el patrón `#,##0.00` redondea al par más cercano (`HALF_EVEN`) [12], [13]. Es solo un céntimo, pero la tarea pide que cuadre al céntimo, y con dinero de por medio el redondeo importa: en los bancos hasta está regulado cómo se redondea [14], [15], y hay fallos de cálculo en programas que han salido muy caros [16]. El recuento y la suma salen bien en todas las pruebas.
+
+En la app, con los tres gastos de ejemplo, salen 3 registros, 130,00 € y una media de 43,33 €, que es lo correcto.
+
+![Informe con todos los gastos y sus totales](../img/Sprint4_4.2.3_QA-01_todos_totales.png)
+
+Con José Luis y Pendiente sale solo la factura de la luz, y el resumen se recalcula: 1 registro, 60,00 € y 60,00 € de media.
+
+![Filtro combinado con los totales recalculados](../img/Sprint4_4.2.3_QA-03_filtro_combinado.png)
+
+### Casos límite
+
+| ID | Qué pruebo | Esperado | Resultado |
+|---|---|---|---|
+| QA-10 | Participante sin gastos ("Pablo") | Aviso de "sin datos", no una hoja en blanco ni un error | OK. Sale el aviso con los filtros activos |
+| QA-11 | OCIO + Saldado, que no tiene ningún gasto | Aviso de "sin datos" | OK |
+| QA-12 | Lista de gastos `null` | Aviso de "sin datos" sin excepción | OK |
+| QA-13 | Exportar a PDF un informe filtrado | Cabecera de filtros, totales, € y tildes bien | OK. Abierto fuera de la app se ve igual que en el visor |
+| QA-14 | Exportar encima de un PDF de solo lectura | Aviso de error, la app no se cuelga y los controles vuelven a estar activos | OK, con una observación sobre el mensaje |
+| QA-15 | Generar el informe desde la pantalla de Informes | Sale la barra de carga, los controles se desactivan y la ventana responde | OK. Con los 3 gastos de ejemplo el informe sale en menos de un segundo, así que la barra apenas se ve |
+| QA-16 | Generar y exportar con un volumen alto de gastos | La ventana no se congela y la barra sigue respondiendo | No se ha podido probar. La pantalla de Informes solo usa los 3 gastos de ejemplo fijos y desde la interfaz no hay forma de cargar más |
+| QA-17 | Informe desde la segunda fuente (JSON) con el filtro "Guillermo" | Solo los gastos de Guillermo | Falla. La cabecera pone "Participante: Guillermo", pero salen los 3 gastos del JSON y los totales son de los 3 |
+
+Con un filtro sin resultados sale el aviso en lugar de una hoja en blanco, y los botones vuelven a estar activos. Es la sección de "sin datos" que JasperReports pinta cuando no hay ningún registro [17].
+
+![Aviso cuando no hay gastos con esos filtros](../img/Sprint4_4.2.3_QA-02_cero_resultados.png)
+
+El PDF exportado tiene la cabecera de filtros, la tabla, el resumen y el €.
+
+![PDF exportado con el filtro combinado](../img/Sprint4_4.2.3_QA-04_pdf_exportado.png)
+
+Al intentar guardar encima de un PDF de solo lectura sale un aviso y, al cerrarlo, los desplegables y los botones vuelven a funcionar.
+
+![Aviso de error al exportar](../img/Sprint4_4.2.3_QA-05_error_escritura.png)
+
+### Incidencias
+
+- **QA-01 y QA-08, media con un céntimo de diferencia:** cuando la media acaba en medio céntimo, el informe redondea hacia abajo. Se arregla calculando la media con `BigDecimal` y `RoundingMode.HALF_UP` [18], [19], o pasando los importes en céntimos, como ya hace la base de datos de PI.
+- **QA-17, el JSON no se filtra:** `generarDesdeJsonRecurso` pone los filtros en la cabecera, pero `JsonDataSource` lee todos los gastos del fichero [20]. Con la colección en memoria sí se filtra, porque pasa por `filtrarGastos`.
+- **QA-16, volumen alto sin probar:** `VistaPrincipal` llama a `setDatosInforme(null, …)`, así que Informes siempre usa los 3 gastos de ejemplo y no los gastos reales del grupo. Mientras sea así no se puede probar el rendimiento con muchos gastos. Lo dejo pendiente para cuando Informes use los gastos reales, o para un test JUnit que genere el informe con muchos gastos simulados.
+- **QA-14, mensaje de error al exportar:** sigue diciendo "Error inesperado al generar el informe: java.io.FileNotFoundException…". Es lo mismo que apunté en la 4.1.4 (QA-12).
+- **Controles durante la exportación:** en `PanelInformes`, mientras se exporta solo se desactiva el botón de exportar, y los desplegables y "Generar informe" siguen activos. Al generar sí se desactiva todo con `setControlesActivos(false)`.
+- **Pruebas JUnit:** no he encontrado pruebas JUnit de `ServicioInformes` en `PayClear/src/test/java`, ni en `main` ni en la rama del PR. Lo que hay es `PruebaFiltrosInformes.java`, un `main` para probarlo a mano. Las pruebas JUnit se lanzan solas con `mvn test` y avisan si algo se rompe [21], [22].
+
+### Conclusión
+
+El recuento y la suma cuadran en todas las combinaciones de filtros. Los filtros vacíos o en "Todos" no dan errores, con 0 resultados sale el aviso en vez de una hoja en blanco y la ventana responde mientras se genera el informe. La prueba con muchos gastos queda pendiente, porque desde la interfaz no se pueden cargar más que los 3 de ejemplo. Antes de mover la HU-4.2 a Terminado, recomiendo arreglar el redondeo de la media y el filtro del JSON, que son los dos fallos que afectan a los números. El mensaje de error es un detalle visual.
+
+---
+
 ## 4.3.1 Dataset agregado para el gráfico estadístico en Java 
 
 - **Responsable:** Guillermo Eugui (`Scrum Master / Backend`)
@@ -144,3 +334,150 @@ Las pruebas comprueban:
 ### Integración y coordinación
 
 Con todos los tests pasando en verde en local, Abro Pull Request hacia `main` y le envío a Jesús el contrato exacto para configurar el gráfico en Jaspersoft Studio (`[4.3.2]`): parámetro de dataset `P_DS_GRAFICO_CATEGORIAS` (`JRBeanCollectionDataSource`), bandera de visibilidad `P_TIENE_DATOS_GRAFICO` (`Boolean`) y campos del `subDataset` llamados `categoria` (`String`) y `totalImporte` (`BigDecimal`).
+
+---
+
+## 4.3.3 Validación del gráfico en otro equipo
+
+- **Responsable:** José Luis Segura (`QA Tester / Release Manager`)
+
+He probado el informe con el gráfico de la 4.3.2 en mi portátil, que es distinto del de Jesús y del de Guillermo. Quería comprobar que se ve bien sin instalar nada aparte del proyecto y que los porcentajes y los importes del gráfico cuadran con el listado cuando se cambian los filtros.
+
+### Equipo y versión probada
+
+| Dato | Valor |
+|---|---|
+| Fecha | 17/12/2026 |
+| Equipo | Mi portátil (HP 250 G9), distinto del de Guillermo y el de Jesús |
+| Sistema operativo | Windows 11 Pro, 1920×1080 con la escala al 125 % |
+| JDK | Temurin 17.0.21 |
+| Versión probada | Rama `main`, commit `23d5b14` (merge del PR #61 con el gráfico) |
+
+### Resultados
+
+| ID | Qué pruebo | Esperado | Resultado |
+|---|---|---|---|
+| QA-01 | Compilar `main` con Java 17 y abrir el informe | Compila y el gráfico sale sin librerías que falten | OK. Los tres módulos compilan y JFreeChart viene con JasperReports, no hace falta añadir nada |
+| QA-02 | Compilar el `.jrxml` desde cero | Sin errores ni avisos | OK |
+| QA-03 | Subtotales del gráfico frente al listado | Cada categoría suma lo mismo que sus filas | OK en todas las pruebas |
+| QA-04 | El gráfico cambia con los filtros | Solo salen las categorías filtradas | OK. Con "Pendiente" salen SUMINISTROS y CASA (71 % y 29 %) |
+| QA-05 | Porcentajes de cada porción | Que sumen 100 % | Falla en algunos casos. Salen redondeados a enteros y pueden sumar 99 % o 101 % |
+| QA-06 | Categorías muy pequeñas | Que se vean | Observación. Una categoría con muy poco importe sale como "0 %" |
+| QA-07 | Importes de la leyenda | Mismo formato que el listado (dos decimales) | Falla. La leyenda pone "60,2 €" o "25 €", y el listado "60,20 €" y "25,00 €" |
+| QA-08 | Filtro con 0 resultados | Ni gráfico vacío ni error | OK. Sale el aviso de "sin datos" y no se pinta el gráfico |
+| QA-09 | Gastos sin categoría | Se agrupan en una sola | OK. Salen juntos como "GENERAL" |
+| QA-10 | Archivos `.java` y `.form` de NetBeans | Cada `.form` con su `.java` y los mismos componentes | OK. Los 5 formularios tienen su `.java` y todos sus componentes [23], [24] |
+| QA-11 | PDF exportado: nitidez, fuentes y colores | Nítido, con DejaVu incrustada y buen contraste | OK. El gráfico va en vectores y al 400 % sigue nítido. Las fuentes DejaVu van incrustadas [7] |
+
+Para comprobar los números he hecho las cuentas aparte con `BigDecimal`. Estos son algunos casos:
+
+| Filtro | Categoría | Listado | Gráfico | % exacto | % en el gráfico |
+|---|---|---|---|---|---|
+| Todos (3 gastos de la app) | SUMINISTROS | 60,00 € | 60 € | 46,15 % | 46 % |
+| | COMIDA | 45,00 € | 45 € | 34,62 % | 35 % |
+| | CASA | 25,00 € | 25 € | 19,23 % | 19 % |
+| Todos (8 gastos con céntimos) | COMIDA | 68,55 € | 68,55 € | 37,25 % | 37 % |
+| | SUMINISTROS | 60,20 € | 60,2 € | 32,71 % | 33 % |
+| | CASA | 25,00 € | 25 € | 13,58 % | 14 % |
+| | OCIO | 17,99 € | 17,99 € | 9,78 % | 10 % |
+| | TRANSPORTE | 12,30 € | 12,3 € | 6,68 % | 7 % (suman 101 %) |
+| Solo saldados | COMIDA | 45,10 € | 45,1 € | 78,30 % | 78 % |
+| | TRANSPORTE | 12,30 € | 12,3 € | 21,35 % | 21 % |
+| | SUMINISTROS | 0,20 € | 0,2 € | 0,35 % | 0 % (suman 99 %) |
+
+Los importes coinciden siempre. Lo que falla es cómo se muestran: los porcentajes van sin decimales y la leyenda quita los ceros del final.
+
+Con todos los filtros en "Todos", el gráfico reparte los 130,00 € del resumen entre las tres categorías.
+
+![Gráfico con todos los gastos](../img/Sprint4_4.3.3_QA-01_grafico_todos.png)
+
+Con el estado en "Pendiente" desaparece COMIDA, porque su único gasto está saldado, y los porcentajes se recalculan sobre 85,00 €.
+
+![Gráfico con el filtro Pendiente](../img/Sprint4_4.3.3_QA-02_grafico_pendientes.png)
+
+Con "Pablo", que no tiene gastos, sale el aviso y no se pinta ningún gráfico vacío.
+
+![0 resultados sin gráfico](../img/Sprint4_4.3.3_QA-03_cero_resultados.png)
+
+El PDF exportado tiene el listado, el resumen y el gráfico en la misma página.
+
+![PDF exportado con el gráfico](../img/Sprint4_4.3.3_QA-04_pdf_exportado.png)
+
+Ampliado al 400 %, el gráfico del PDF sigue nítido, porque se guarda en vectores y no como imagen.
+
+![Gráfico del PDF al 400 %](../img/Sprint4_4.3.3_QA-05_pdf_zoom_400.png)
+
+Con los 8 gastos con céntimos, los porcentajes suman 101 % y la leyenda pone "60,2 €" y "12,3 €".
+
+![Porcentajes que suman 101 %](../img/Sprint4_4.3.3_QA-06_porcentajes_101.png)
+
+Con solo los saldados, SUMINISTROS (0,20 €) sale como "0 %" y los porcentajes suman 99 %.
+
+![Porción del 0 %](../img/Sprint4_4.3.3_QA-07_porcentaje_0.png)
+
+### Incidencias
+
+- **QA-05 y QA-06, porcentajes sin decimales:** el `labelFormat="{2}"` del `pieChart` usa el formato de porcentaje por defecto, que no tiene decimales [25]. Como cada porción se redondea por separado [13], la suma puede dar 99 % o 101 %, y una categoría pequeña sale como "0 %". Se podría mostrar un decimal (46,2 %) o calcular el porcentaje en Java y pasarlo ya formateado en el DTO.
+- **QA-07, formato de la leyenda:** el `{1}` de `legendLabelFormat` no usa el patrón `#,##0.00`. El listado y el resumen ponen "60,20 €" y la leyenda "60,2 €". Lo más sencillo es pasar el importe ya formateado desde Java.
+- **Pruebas JUnit de la 4.3.1:** el texto habla de `ServicioInformesGraficoTest.java`, pero el que hay es `ServicioInformesTest.java`, y solo está en `develop`, no en `main`. En `develop` pasan los 7 tests con `mvn test`.
+- **Fallos pendientes de la 4.2.3:** en `main` sigue sin arreglar lo que apunté en la 4.2.3. Por ejemplo, la media de los 8 gastos sigue saliendo 23,00 € en vez de 23,01 €. En `develop` ya está arreglado el mensaje de error al exportar, pero todavía no ha llegado a `main`.
+
+### Conclusión
+
+El gráfico funciona en otro equipo sin instalar nada más. Los importes de cada categoría cuadran con el listado en todos los filtros, con 0 resultados no se rompe nada y en el PDF se ve nítido y con las fuentes incrustadas. Lo que queda es de formato: los porcentajes sin decimales, que a veces no suman 100 %, y los importes de la leyenda sin los dos decimales. No bloquean, pero conviene arreglarlos para que el gráfico y el listado muestren los números igual.
+
+---
+
+## Fuentes
+
+Las fuentes de mis apartados (4.1.4, 4.2.3 y 4.3.3) siguen el formato IEEE: en el texto se citan con su número entre corchetes.
+
+[1] Desarrollo de Interfaces, "Statement of Work (SOW) & Sprint Backlog – Sprint 4: Reporting y Analítica Visual," documento del sprint, Campus Cámara Comercio Sevilla, Sevilla, España, 2026.
+
+[2] Guru99 Editorial Team, "Tipos de pruebas de software (100 ejemplos)," *Guru99*. [En línea]. Disponible en: https://www.guru99.com/es/types-of-software-testing.html (consultado: 17 dic. 2026)
+
+[3] W. Acosta Lugo, "Teoría de la Generación de Informes y su Aplicación Práctica con JasperReports, Jaspersoft Studio y Java Swing en NetBeans," artículo del módulo Desarrollo de Interfaces, Campus Cámara Comercio Sevilla, Sevilla, España, 2026.
+
+[4] Oracle, "The Event Dispatch Thread," *The Java Tutorials*. [En línea]. Disponible en: https://docs.oracle.com/javase/tutorial/uiswing/concurrency/dispatch.html (consultado: 17 dic. 2026)
+
+[5] Oracle, "Worker Threads and SwingWorker," *The Java Tutorials*. [En línea]. Disponible en: https://docs.oracle.com/javase/tutorial/uiswing/concurrency/worker.html (consultado: 17 dic. 2026)
+
+[6] JasperReports Library, "JRViewer," *JasperReports Library API*. [En línea]. Disponible en: https://jasperreports.sourceforge.net/api/net/sf/jasperreports/swing/JRViewer.html (consultado: 17 dic. 2026)
+
+[7] JasperReports Library, "Fonts Sample," *JasperReports Library Samples*. [En línea]. Disponible en: https://jasperreports.sourceforge.net/sample.reference/fonts/index.html (consultado: 17 dic. 2026)
+
+[8] D. Beníček, "Cómo incrustar fuentes en un documento PDF," *Smallpdf*, 9 oct. 2023. [En línea]. Disponible en: https://smallpdf.com/es/blog/incrustar-fuentes-en-un-pdf (consultado: 17 dic. 2026)
+
+[9] Oracle, "Setting an Application's Entry Point," *The Java Tutorials*. [En línea]. Disponible en: https://docs.oracle.com/javase/tutorial/deployment/jar/appman.html (consultado: 17 dic. 2026)
+
+[10] The Apache Software Foundation, "Guide to Working with Manifests," *Apache Maven*. [En línea]. Disponible en: https://maven.apache.org/shared/maven-archiver/examples/classpath.html (consultado: 17 dic. 2026)
+
+[11] Guru99 Editorial Team, "Tutorial de JasperReports: ¿Para qué sirve JasperReports?," *Guru99*. [En línea]. Disponible en: https://www.guru99.com/es/jasperreports-tutorial.html (consultado: 17 dic. 2026)
+
+[12] Oracle, "Class DecimalFormat," *Java SE 17 & JDK 17 API Specification*. [En línea]. Disponible en: https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/text/DecimalFormat.html (consultado: 17 dic. 2026)
+
+[13] M. Mucha, "Calculadora de redondeo de números," *Omni Calculator*. [En línea]. Disponible en: https://www.omnicalculator.com/es/matematicas/redondeo (consultado: 17 dic. 2026)
+
+[14] EROSKI Consumer, "Redondeo bancario," *Consumer*, 14 nov. 2002. [En línea]. Disponible en: https://www.consumer.es/economia-domestica/finanzas/redondeo-bancario.html (consultado: 17 dic. 2026)
+
+[15] Banco de España, "Redondeo," *Portal del Cliente Bancario*, 30 abr. 2018. [En línea]. Disponible en: https://clientebancario.bde.es/pcb/es/blog/Redondeo.html (consultado: 17 dic. 2026)
+
+[16] J. Rubira, "Bugs en el software I: Accidentes y pérdidas graves por fallos en el software," *Genbeta*, 14 jun. 2011. [En línea]. Disponible en: https://www.genbeta.com/desarrollo/bugs-en-el-software-i-accidentes-epicos-por-fallos-en-el-software (consultado: 17 dic. 2026)
+
+[17] JasperReports Library, "WhenNoDataTypeEnum," *JasperReports Library API*. [En línea]. Disponible en: https://jasperreports.sourceforge.net/api/net/sf/jasperreports/engine/type/WhenNoDataTypeEnum.html (consultado: 17 dic. 2026)
+
+[18] Oracle, "Class BigDecimal," *Java SE 17 & JDK 17 API Specification*. [En línea]. Disponible en: https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/math/BigDecimal.html (consultado: 17 dic. 2026)
+
+[19] Oracle, "Enum Class RoundingMode," *Java SE 17 & JDK 17 API Specification*. [En línea]. Disponible en: https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/math/RoundingMode.html (consultado: 17 dic. 2026)
+
+[20] JasperReports Library, "JSON Data Source Sample," *JasperReports Library Samples*. [En línea]. Disponible en: https://jasperreports.sourceforge.net/sample.reference/jsondatasource/index.html (consultado: 17 dic. 2026)
+
+[21] W. Acosta Lugo, "JUnit: guía de utilización," guía del módulo Desarrollo de Interfaces, Campus Cámara Comercio Sevilla, Sevilla, España, 2026.
+
+[22] The JUnit Team, "JUnit 5 User Guide," *JUnit*. [En línea]. Disponible en: https://junit.org/junit5/docs/current/user-guide/ (consultado: 17 dic. 2026)
+
+[23] W. Acosta Lugo, "Arquitectura y creación de componentes visuales reutilizables bajo el estándar JavaBeans. Implementación y valoración didáctica con Apache NetBeans, Swing y Matisse," artículo del módulo Desarrollo de Interfaces, Campus Cámara Comercio Sevilla, Sevilla, España, 2026.
+
+[24] The Apache Software Foundation, "Designing a Swing GUI in NetBeans IDE," *Apache NetBeans*. [En línea]. Disponible en: https://netbeans.apache.org/tutorial/main/kb/docs/java/quickstart-gui/ (consultado: 17 dic. 2026)
+
+[25] JFree, "StandardPieSectionLabelGenerator," *JFreeChart 1.5.0 API*. [En línea]. Disponible en: https://www.jfree.org/jfreechart/api/javadoc/org/jfree/chart/labels/StandardPieSectionLabelGenerator.html (consultado: 17 dic. 2026)
