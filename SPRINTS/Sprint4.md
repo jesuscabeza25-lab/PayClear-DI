@@ -22,12 +22,18 @@
 
 ---
  
-### Índice
+## Índice
 
 - [Coevaluación](#coevaluación)
 - [4.1.1 Configuración de JasperReports en Maven y `ServicioInformes` base](#411-configuración-de-jasperreports-en-maven-y-servicioinformes-base)
   - [Qué se ha hecho](#qué-se-ha-hecho)
   - [Validación](#validación)
+- [4.1.2 Diseño de la plantilla base `.jrxml` y compilación `.jasper`](#412-diseño-de-la-plantilla-base-jrxml-y-compilación-jasper)
+  - [Qué se ha hecho](#qué-se-ha-hecho-1)
+  - [Validación](#validación-1)
+- [4.1.3 Integración del visor de informes (`JRViewer`) y exportación a PDF](#413-integración-del-visor-de-informes-jrviewer-y-exportación-a-pdf)
+  - [Qué se ha hecho](#qué-se-ha-hecho-2)
+  - [Validación](#validación-2)
 - [4.1.4 QA de portabilidad del informe base](#414-qa-de-portabilidad-del-informe-base)
   - [Equipo de prueba](#equipo-de-prueba)
   - [Resultados](#resultados)
@@ -37,6 +43,10 @@
   - [Parámetros tipados y filtrado seguro (`CE c`, `CE g`)](#parámetros-tipados-y-filtrado-seguro-ce-c-ce-g)
   - [Soporte para segunda fuente de datos (`CE b`)](#soporte-para-segunda-fuente-de-datos-ce-b)
   - [Pruebas unitarias con JUnit 5 y Maven](#pruebas-unitarias-con-junit-5-y-maven)
+  - [Integración y coordinación](#integración-y-coordinación)
+- [4.2.2 Parametrización, variables calculadas y control de estado vacío en informes](#422-parametrización-variables-calculadas-y-control-de-estado-vacío-en-informes)
+  - [Qué se ha hecho](#qué-se-ha-hecho-3)
+  - [Validación](#validación-3)
 - [4.2.3 Auditoría de totales y pruebas de casos límite](#423-auditoría-de-totales-y-pruebas-de-casos-límite)
   - [Equipo y versión probada](#equipo-y-versión-probada)
   - [Combinaciones de filtros y totales](#combinaciones-de-filtros-y-totales)
@@ -47,13 +57,16 @@
   - [DTO de resumen y agregación sobre gastos filtrados](#dto-de-resumen-y-agregación-sobre-gastos-filtrados)
   - [Parámetros del `subDataset` y control ante 0 resultados](#parámetros-del-subdataset-y-control-ante-0-resultados)
   - [Pruebas unitarias con JUnit 5 y Maven](#pruebas-unitarias-con-junit-5-y-maven-1)
+  - [Integración y coordinación](#integración-y-coordinación-1)
+- [4.3.2 Diseño e integración del gráfico estadístico en la banda `Summary`](#432-diseño-e-integración-del-gráfico-estadístico-en-la-banda-summary)
+  - [Qué se ha hecho](#qué-se-ha-hecho-4)
+  - [Validación](#validación-4)
 - [4.3.3 Validación del gráfico en otro equipo](#433-validación-del-gráfico-en-otro-equipo)
   - [Equipo y versión probada](#equipo-y-versión-probada-1)
   - [Resultados](#resultados-1)
   - [Incidencias](#incidencias-2)
   - [Conclusión](#conclusión-2)
 - [Fuentes](#fuentes)
-
 
 ---
 
