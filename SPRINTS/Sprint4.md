@@ -430,8 +430,6 @@ El gráfico funciona en otro equipo sin instalar nada más. Los importes de cada
 
 ## Fuentes
 
-Las fuentes de mis apartados (4.1.4, 4.2.3 y 4.3.3) siguen el formato IEEE: en el texto se citan con su número entre corchetes.
-
 [1] Desarrollo de Interfaces, "Statement of Work (SOW) & Sprint Backlog – Sprint 4: Reporting y Analítica Visual," documento del sprint, Campus Cámara Comercio Sevilla, Sevilla, España, 2026.
 
 [2] Guru99 Editorial Team, "Tipos de pruebas de software (100 ejemplos)," *Guru99*. [En línea]. Disponible en: https://www.guru99.com/es/types-of-software-testing.html (consultado: 17 dic. 2026)
