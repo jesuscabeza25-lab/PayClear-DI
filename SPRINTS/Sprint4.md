@@ -245,6 +245,29 @@ Las pruebas unitarias se implementan en `PayClear/src/test/java/com/payclear/ser
 Los cambios se integran mediante Pull Request tras verificar la ejecución completa en verde con `mvn test` (`Tests run: 7, Failures: 0, Errors: 0`). Se comparten con Jesús los nombres exactos de los parámetros (`P_PARTICIPANTE`, `P_CATEGORIA`, `P_ESTADO` y `P_NOMBRE_GRUPO`) y la firma de los métodos del servicio para conectar los desplegables de Swing y las variables del `.jrxml` en la tarea `[4.2.2]`.
 
 ---
+## 4.2.2 Parametrización, Variables Calculadas y Control de Estado Vacío en Informes (#43)
+
+En esta tarea se ha completado la lógica dinámica del módulo de informes con **JasperReports** y su integración asíncrona en **Java Swing**, permitiendo generar reportes personalizados a partir de los filtros seleccionados por el usuario.
+
+#### Aspectos técnicos implementados
+1. **Parámetros dinámicos (`$P{...}`):**
+   - Se han declarado los parámetros `P_NOMBRE_GRUPO`, `P_PARTICIPANTE`, `P_CATEGORIA` y `P_ESTADO` en `informe_gastos_payclear.jrxml`.
+   - Los valores seleccionados en los `JComboBox` de `PanelInformes` se envían a través de `ServicioInformes` y se muestran en la cabecera del documento (`Title` y `Page Header`) para dejar constancia del contexto filtrado.
+2. **Variables de agregación y recálculo (`$V{...}`):**
+   - **Numeración de filas:** Uso de la variable integrada `$V{REPORT_COUNT}` en la banda `Detail`.
+   - **Resumen estadístico (`Summary`):** Creación de tres variables calculadas (`V_TOTAL_GASTOS` con `Count`, `V_SUMA_IMPORTE` con `Sum` y `V_MEDIA_GASTO` con `Average`) que se recalculan automáticamente según el subconjunto de gastos filtrados.
+3. **Gestión de consultas sin resultados (`NoDataSection`):**
+   - Se ha configurado la propiedad `whenNoDataType="NoDataSection"` junto con la banda `<noData>`. Si una combinación de filtros no devuelve registros, el visor y el PDF exportado muestran un aviso claro indicando los filtros activos en lugar de un documento en blanco.
+4. **Concurrencia y experiencia de usuario en Swing:**
+   - Durante la generación en segundo plano (`SwingWorker` vía `EjecutorAsincrono`), `PanelInformes` deshabilita los desplegables y botones mediante `setControlesActivos(false)` y muestra el `JProgressBar`, reactivándolos al finalizar la renderización en `JRViewer` o al producirse un error controlado.
+
+#### Validación funcional
+- **Renderizado completo:** Verificación de listado completo, formatos monetarios (`#,##0.00 €`) y totales globales.
+- **Filtrado multicriterio:** Comprobación del recálculo dinámico de conteo, suma y media al combinar filtros de participante, categoría y estado.
+- **Estado vacío (`No Data`):** Validación del renderizado de la banda alternativa ante listas vacías.
+- **Exportación PDF:** Verificación de integridad visual y codificación de caracteres en el archivo `.pdf` exportado.
+
+---
 
 ## 4.2.3 Auditoría de totales y pruebas de casos límite
 
