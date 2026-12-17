@@ -25,7 +25,7 @@
 ### Índice
 
 - [Coevaluación](#coevaluación)
-- [4.1.1 Configuración de JasperReports en Ant y `ServicioInformes` base](#411-configuración-de-jasperreports-en-ant-y-servicioinformes-base)
+- [4.1.1 Configuración de JasperReports en Maven y `ServicioInformes` base](#411-configuración-de-jasperreports-en-maven-y-servicioinformes-base)
   - [Qué se ha hecho](#qué-se-ha-hecho)
   - [Validación](#validación)
 - [4.1.4 QA de portabilidad del informe base](#414-qa-de-portabilidad-del-informe-base)
@@ -58,29 +58,31 @@
 ---
 
  
-## 4.1.1 Configuración de JasperReports en Ant y `ServicioInformes` base
+## 4.1.1 Configuración de JasperReports en Maven y `ServicioInformes` base
 
 - **Responsable:** Guillermo Eugui (`Scrum Master / Backend`)
 
-Antes de ponernos a maquetar el informe definitivo, hemos montado la tubería básica en `PayClear` (NetBeans con Ant) para asegurar que JasperReports `6.21.5` compila y exporta bien sin conflictos de `.jar` ni rutas locales.
+Antes de maquetar el informe definitivo, hemos estructurado el proyecto como un **proyecto multimódulo en Apache Maven** (`PayClear-DI`, con empaquetado `pom` que agrupa los módulos `PayClearComponentes`, `PayClearUI` y `PayClear`) configurado sobre **Java 17** (`maven.compiler.release` en `17`) y codificación `UTF-8`. Sobre esa base se ha montado la tubería de JasperReports `6.21.5` para asegurar que la compilación y exportación a PDF funcionan en cualquier equipo sin arrastrar `.jar` locales ni rutas absolutas.
 
 ### Qué se ha hecho
 
-- **Librerías en Ant:** He metido en `PayClear/lib/jasperreports/` el motor de JasperReports `6.21.5` junto con sus dependencias de PDF y gráficos, enlazando todo en `nbproject/project.properties` con **rutas relativas** para que compile en cualquier ordenador.
-- **Recursos portables:** Creo `src/resources/reports/` con una plantilla de prueba (`prueba_pipeline.jrxml`) y su `.jasper` compilado con Jaspersoft Studio `6.21.5`. La carga se hace siempre con `getResourceAsStream()`, sin rutas absolutas (`C:\...`).
-- **Servicio de informes (`ServicioInformes.java`):** Creado en `com.payclear.servicio` para cargar `.jasper`/`.jrxml`, conectar listas de PayClear mediante `JRBeanCollectionDataSource` y exportar a PDF. Usa `try-with-resources` para no dejar flujos abiertos y captura `JRException` e `IOException` devolviendo avisos claros a la UI.
-- **Ejecución en segundo plano:** Tanto el rellenado como la exportación a PDF se lanzan mediante `EjecutorAsincrono` (`SwingWorker`) para que no se congele Swing.
+- **Gestión de dependencias en Maven (`PayClear/pom.xml`):** En lugar de gestionar archivos `.jar` manualmente en carpetas locales, se declaran en `PayClear/pom.xml` las dependencias `net.sf.jasperreports:jasperreports:6.21.5` y `net.sf.jasperreports:jasperreports-fonts:6.21.5`, junto con los módulos internos `com.payclear:PayClearComponentes` y `com.payclear:PayClearUI`. Maven descarga y resuelve automáticamente desde Maven Central todas las dependencias transitivas (exportación PDF, JFreeChart para gráficos, soporte JSON y fuentes DejaVu incrustables), evitando conflictos de librerías entre equipos.
+  
+- **Recursos portables bajo convención Maven (`src/main/resources`):** Las plantillas y archivos de apoyo (`prueba_pipeline.jrxml`, `prueba_pipeline.jasper` y posteriormente `informe_gastos_payclear.jrxml`/`.jasper`) se alojan en `PayClear/src/main/resources/resources/reports/`. Durante la fase de construcción (`mvn compile` / `mvn package`), `maven-resources-plugin` copia estos ficheros a `target/classes` y los empaqueta dentro de `PayClear-1.0-SNAPSHOT.jar`. La carga en Java se realiza siempre desde el classpath mediante `getResourceAsStream("/resources/reports/...")`, sin rutas absolutas (`C:\...`).
+  
+- **Servicio de informes (`ServicioInformes.java`):** Creado en `PayClear/src/main/java/com/payclear/servicio/` para cargar `.jasper`/`.jrxml`, conectar listas de PayClear mediante `JRBeanCollectionDataSource` y exportar a PDF. Emplea `try-with-resources` para garantizar el cierre de flujos y recorre la cadena de causas (`getCause()`) para capturar `JRException`, `IOException`, `FileNotFoundException` y `AccessDeniedException`, devolviendo avisos claros a la interfaz.
+  
+- **Ejecución en segundo plano:** Tanto el rellenado del informe como la exportación a PDF se ejecutan mediante `EjecutorAsincrono` (`SwingWorker`) para mantener libre el hilo EDT y evitar que la interfaz Swing se congele.
 
 ### Validación
 
-Tras hacer *Clean and Build* en NetBeans, ejecuto la prueba completa (`PruebaInformes`) y compruebo estos tres puntos clave:
+Al tratarse de un proyecto multimódulo Maven, primero se ejecuta *Clean and Build* (`mvn clean install`) sobre el proyecto padre `PayClear-DI` para compilar e instalar `PayClearComponentes` y `PayClearUI` en el repositorio local (`.m2`), y a continuación se compila el módulo `PayClear` con `maven-compiler-plugin:3.13.0` (release 17). Tras la compilación, se validan tres puntos clave:
 
-1. Carga directa de `/resources/reports/prueba_pipeline.jasper` desde el classpath.
-2. Renderizado incrustado en `JRViewer` dentro de un `JDialog`, pintando bien tildes, la `ñ` y el símbolo `€`.
-3. Exportación limpia a PDF en segundo plano sin fallos de librerías ni cierres al cerrar el visor.
+1. Carga directa de `/resources/reports/prueba_pipeline.jasper` desde el classpath empaquetado por Maven.
+2. Renderizado incrustado en `JRViewer` dentro de la aplicación, mostrando correctamente tildes, la `ñ` y el símbolo `€` gracias a `jasperreports-fonts`.
+3. Exportación limpia a PDF en segundo plano sin errores de dependencias ni cierres inesperados al cerrar el visor.
 
 ![Prueba caracteres jaspersoft](../img/pdf_jaspersoft.png)
-
 ---
 
 ## 4.1.4 QA de portabilidad del informe base
@@ -172,43 +174,45 @@ El informe es portable. En mi portátil, con Java 17, compila sin tocar nada fue
 
 ---
 
-## 4.2.1 Parámetros dinámicos (`P{...}`) y segunda fuente de datos en Java 
+## 4.2.1 Parámetros dinámicos (`P{...}`) y segunda fuente de datos en Java
 
 - **Responsable:** Guillermo Eugui (`Scrum Master / Backend`)
 
-Hasta este punto, `ServicioInformes` generaba el informe volcando siempre el listado completo de gastos del grupo sin aplicar criterios de búsqueda. En esta tarea meto la capa de servicio en Java para aceptar filtros dinámicos desde la interfaz y añadir una segunda fuente de datos real.
+Hasta este punto, `ServicioInformes` generaba el informe volcando siempre el listado completo de gastos del grupo sin aplicar criterios de búsqueda. En esta tarea amplío la capa de servicio en Java para aceptar filtros dinámicos desde la interfaz, mejorar el control de errores de escritura y añadir una segunda fuente de datos real.
 
 ### Parámetros tipados y filtrado seguro (`CE c`, `CE g`)
 
-Adapto `ServicioInformes` para construir un `Map<String, Object>` con los parámetros que necesita la plantilla `.jrxml` de JasperReports:
+Adapto `ServicioInformes` para construir un `Map<String, Object>` con los parámetros que consume la plantilla `.jrxml` de JasperReports:
 
 - `P_PARTICIPANTE`
 - `P_CATEGORIA`
 - `P_ESTADO`
 - `P_NOMBRE_GRUPO`
 
-Antes de lanzar el relleno del informe, el servicio normaliza los valores recibidos, si algún filtro llega como `null`, vacío, solo con espacios o con el valor `"Todos"`, se trata como filtro inactivo y no se descarta ningún registro. Así evito cualquier `NullPointerException` en tiempo de ejecución y aseguro que la lista filtrada de gastos enviada al informe coincide exactamente con lo que ha elegido la persona en pantalla.
+Antes de lanzar el relleno del informe, el servicio normaliza los valores recibidos: si algún filtro llega como `null`, vacío, solo con espacios o con el valor `"Todos"`, se trata como filtro inactivo y no se descarta ningún registro. Así se evita cualquier `NullPointerException` en tiempo de ejecución y se garantiza que la lista filtrada enviada al informe coincide con la selección del usuario en pantalla.
+
+Además, `exportarAPdf` valida previamente los permisos de escritura con `Files.isWritable(...)` y `obtenerMensajeControlado` recorre la cadena completa de causas (`getCause()`) para interceptar `FileNotFoundException` y `AccessDeniedException`, mostrando un mensaje claro si el PDF destino es de solo lectura o está abierto en otro programa.
 
 ### Soporte para segunda fuente de datos (`CE b`)
 
-Además de la colección en memoria (`JRBeanCollectionDataSource`) cargada a partir de los objetos de gasto filtrados, he incorporado soporte para **`JsonDataSource`** leyendo directamente el formato JSON de exportación/backup de PayClear.
+Además de la colección en memoria (`JRBeanCollectionDataSource`) construida a partir de los objetos `Expense` filtrados, incorporo soporte para **`JsonDataSource`** (cuyas dependencias de procesamiento JSON gestiona automáticamente Maven junto a JasperReports `6.21.5`), leyendo el formato JSON de exportación/backup de PayClear (`PayClear/src/main/resources/resources/reports/backup_gastos_ejemplo.json` o un fichero externo mediante `Path`).
 
-De esta forma, el motor de informes no depende únicamente del estado vivo de la aplicación en memoria y puede generar reportes a partir de un fichero JSON exportado, validando el funcionamiento con dos fuentes de datos distintas dentro del mismo servicio.
+De esta forma, el motor de informes no depende únicamente del estado vivo de la aplicación en memoria y permite generar reportes desde dos fuentes de datos distintas dentro del mismo servicio.
 
 ### Pruebas unitarias con JUnit 5 y Maven
 
-Para verificar toda la lógica sin tener que levantar la interfaz Swing en cada cambio, añado una batería de pruebas unitarias con **JUnit 5** en `PayClear/src/test/java/`, ejecutables directamente mediante `mvn test`.
+Siguiendo la separación estándar de Maven entre código de producción (`src/main/java`) y código de pruebas (`src/test/java`), en `PayClear/pom.xml` se configura `org.junit.jupiter:junit-jupiter:5.11.4` con `<scope>test</scope>` —evitando que las librerías de testing se empaqueten en el `.jar` final— junto con `maven-surefire-plugin:3.5.2`.
 
-Las pruebas cubren:
+Las pruebas unitarias se implementan en `PayClear/src/test/java/com/payclear/servicio/ServicioInformesTest.java` (eliminando las clases temporales con `main` de `src/main/java`) y se ejecutan de forma automatizada mediante `mvn test`, validando:
 
 - Filtrado individual y combinado sobre los gastos (por participante, categoría y estado).
-- Normalización segura cuando los filtros llegan como `null`, cadena vacía `""` o `"Todos"`.
+- Normalización segura cuando los filtros llegan como `null`, cadena vacía `""`, espacios o `"Todos"`.
 - Comportamiento controlado cuando el filtro devuelve cero resultados.
-- Carga correcta tanto desde `JRBeanCollectionDataSource` como desde `JsonDataSource`.
+- Mensajes controlados ante excepciones envueltas (`FileNotFoundException`, `AccessDeniedException`, `IOException` y `JRException`).
 
 ### Integración y coordinación
 
-Los cambios se han integrado mediante Pull Request tras pasar todos los tests de Maven en local. Además, se han compartido con Jesús los nombres exactos de los parámetros (`P_PARTICIPANTE`, `P_CATEGORIA`, `P_ESTADO` y `P_NOMBRE_GRUPO`) y la firma de los métodos del servicio para que pueda conectar los desplegables de Swing y las variables del `.jrxml` en la tarea `[4.2.2]`.
+Los cambios se integran mediante Pull Request tras verificar la ejecución completa en verde con `mvn test` (`Tests run: 7, Failures: 0, Errors: 0`). Se comparten con Jesús los nombres exactos de los parámetros (`P_PARTICIPANTE`, `P_CATEGORIA`, `P_ESTADO` y `P_NOMBRE_GRUPO`) y la firma de los métodos del servicio para conectar los desplegables de Swing y las variables del `.jrxml` en la tarea `[4.2.2]`.
 
 ---
 
@@ -296,44 +300,44 @@ El recuento y la suma cuadran en todas las combinaciones de filtros. Los filtros
 
 ---
 
-## 4.3.1 Dataset agregado para el gráfico estadístico en Java 
+## 4.3.1 Dataset agregado para el gráfico estadístico en Java
 
 - **Responsable:** Guillermo Eugui (`Scrum Master / Backend`)
 
-Si alineo el gráfico de JasperReports directamente con la lista de gastos sin agrupar, el motor acaba pintando barras repetidas por cada movimiento en lugar de mostrar el reparto real del presupuesto. En esta tarea he preparado en Java los datos ya agregados por categoría a partir de la misma lista filtrada que elige el usuario en pantalla, dejando lista la base para el gráfico del informe.
+Si se alimenta el gráfico de JasperReports directamente con la lista de gastos sin agrupar, el motor acaba pintando entradas repetidas por cada movimiento en lugar de mostrar el reparto real del presupuesto. En esta tarea preparo en Java los datos ya agregados por categoría a partir de la misma lista filtrada que elige el usuario en pantalla, dejando lista la base del gráfico del informe sin necesidad de añadir librerías externas en Maven (ya que `net.sf.jasperreports:jasperreports:6.21.5` incorpora JFreeChart como dependencia transitiva).
 
 ### DTO de resumen y agregación sobre gastos filtrados
 
-He creado el DTO inmutable `ResumenCategoriaDTO` en `com.payclear.modelo` con dos propiedades pensadas para el mapeo directo en el `subDataset` de JasperReports:
+Creo el DTO inmutable `ResumenCategoriaDTO` en `PayClear/src/main/java/com/payclear/informes/ResumenCategoriaDTO.java` (`com.payclear.informes`) con dos propiedades pensadas para el mapeo directo en el `subDataset` de JasperReports:
 
 - `categoria` (`String`)
 - `totalImporte` (`BigDecimal`)
 
-Dentro de `ServicioInformes` puse el método `agruparPorCategoria(List<Expense> gastosFiltrados)`, que trabaja sobre los gastos ya filtrados en `#42`. El método suma los importes por categoría usando `BigDecimal` con precisión de dos decimales (`HALF_UP`), normaliza a `"General"` cualquier categoría nula o vacía y ordena el resultado de mayor a menor importe para que el gráfico se lea mejor.
+Dentro de `ServicioInformes` implemento el método `agruparPorCategoria(List<Expense> gastosFiltrados)`, que trabaja sobre los gastos ya filtrados en `#42`. El método suma los importes por categoría usando `BigDecimal` con precisión de dos decimales (`RoundingMode.HALF_UP`), normaliza a `"GENERAL"` (`CATEGORIA_GENERAL`) cualquier categoría nula o en blanco y ordena el resultado de mayor a menor importe para facilitar la lectura del gráfico.
 
 ### Parámetros del `subDataset` y control ante 0 resultados
 
-En `generarInformeFiltrado` llamo a `cargarParametrosGrafico(...)` antes de rellenar la plantilla, meto dos parámetros nuevos en el mapa de JasperReports:
+En `generarInformeFiltrado` invoco `cargarParametrosGrafico(...)` antes de rellenar la plantilla, inyectando dos parámetros nuevos en el mapa de JasperReports:
 
 - `P_DS_GRAFICO_CATEGORIAS`: un `JRBeanCollectionDataSource` construido con la lista de `ResumenCategoriaDTO`.
 - `P_TIENE_DATOS_GRAFICO`: un `Boolean` que indica si existen datos para pintar el gráfico.
 
-Además, `rellenarConDataSource` inicializa por defecto un `JRBeanCollectionDataSource` vacío (nunca `null`) y `P_TIENE_DATOS_GRAFICO` a `false`. Así, cuando un filtro devuelve cero resultados, el gráfico se oculta de forma segura mediante su expresión de impresión y evitamos errores de división por cero o excepciones internas de JFreeChart.
+Además, `rellenarConDataSource` inicializa por defecto un `JRBeanCollectionDataSource` vacío (nunca `null`) y `P_TIENE_DATOS_GRAFICO` a `false`. Así, cuando un filtro devuelve cero resultados, el gráfico se oculta de forma segura mediante su expresión de impresión y se evitan errores de división por cero o excepciones internas de JFreeChart.
 
 ### Pruebas unitarias con JUnit 5 y Maven
 
-Para validar toda la agregación sin depender de la interfaz Swing ni del `.jrxml`, añado la batería de tests en `src/test/java/com/payclear/servicio/ServicioInformesGraficoTest.java`, ejecutable con `mvn test`.
+La lógica de agregación y protección ante listas vacías se valida dentro de la batería unificada `PayClear/src/test/java/com/payclear/servicio/ServicioInformesTest.java`, ejecutada automáticamente por `maven-surefire-plugin:3.5.2` con `mvn test` (`7/7` pruebas superadas sin depender de la interfaz Swing ni del `.jrxml`).
 
 Las pruebas comprueban:
 
-- La suma acumulada por categoría y el orden descendente de los importes en `ResumenCategoriaDTO`.
+- La suma acumulada por categoría en `BigDecimal` y el orden descendente de importes en `ResumenCategoriaDTO`.
 - La coherencia de la agregación al encadenarla con `filtrarGastos(...)`.
-- La normalización a `"General"` cuando llegan categorías nulas o en blanco.
-- El control seguro ante listas vacías o nulas, verificando que `P_DS_GRAFICO_CATEGORIAS` nunca es `null` y que `P_TIENE_DATOS_GRAFICO` toma el valor correcto.
+- La normalización a `"GENERAL"` cuando llegan categorías nulas o en blanco.
+- El control seguro ante listas vacías o nulas, verificando que `P_DS_GRAFICO_CATEGORIAS` nunca es `null` y que `P_TIENE_DATOS_GRAFICO` toma el valor booleano correcto.
 
 ### Integración y coordinación
 
-Con todos los tests pasando en verde en local, Abro Pull Request hacia `main` y le envío a Jesús el contrato exacto para configurar el gráfico en Jaspersoft Studio (`[4.3.2]`): parámetro de dataset `P_DS_GRAFICO_CATEGORIAS` (`JRBeanCollectionDataSource`), bandera de visibilidad `P_TIENE_DATOS_GRAFICO` (`Boolean`) y campos del `subDataset` llamados `categoria` (`String`) y `totalImporte` (`BigDecimal`).
+Con los 7 tests pasando en verde en local mediante Maven, abro Pull Request y comparto con Jesús el contrato exacto para configurar el gráfico en Jaspersoft Studio (`[4.3.2]`): parámetro de dataset `P_DS_GRAFICO_CATEGORIAS` (`JRBeanCollectionDataSource`), bandera de visibilidad `P_TIENE_DATOS_GRAFICO` (`Boolean`) y campos del `subDataset` llamados `categoria` (`String`) y `totalImporte` (`BigDecimal`).
 
 ---
 
