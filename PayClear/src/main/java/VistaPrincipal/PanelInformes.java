@@ -139,6 +139,14 @@ public class PanelInformes extends JPanel {
             this.nombreGrupoActual = nombreGrupo;
         }
     }
+    
+    private void setControlesActivos(boolean activo) {
+    cmbParticipante.setEnabled(activo);
+    cmbCategoria.setEnabled(activo);
+    cmbEstado.setEnabled(activo);
+    btnGenerarInforme.setEnabled(activo);
+    btnExportarPdf.setEnabled(activo && informeActual != null);
+}
 
     private void cargarDatosDemoSiVacio() {
         if (listaGastos.isEmpty()) {
@@ -153,8 +161,7 @@ public class PanelInformes extends JPanel {
         String categoria = String.valueOf(cmbCategoria.getSelectedItem());
         String estado = String.valueOf(cmbEstado.getSelectedItem());
 
-        btnGenerarInforme.setEnabled(false);
-        btnExportarPdf.setEnabled(false);
+        setControlesActivos(false);
         pgbCarga.setVisible(true);
         lblMensajeEstado.setText("Generando informe...");
 
@@ -174,13 +181,12 @@ public class PanelInformes extends JPanel {
                     pnlContenedorVisor.repaint();
 
                     pgbCarga.setVisible(false);
-                    btnGenerarInforme.setEnabled(true);
-                    btnExportarPdf.setEnabled(true);
+                    setControlesActivos(true);
                     lblMensajeEstado.setText("Informe generado (" + jasperPrint.getPages().size() + " páginas).");
                 },
                 mensajeError -> {
                     pgbCarga.setVisible(false);
-                    btnGenerarInforme.setEnabled(true);
+                    setControlesActivos(true);
                     lblMensajeEstado.setText("Error al generar el informe.");
                     JOptionPane.showMessageDialog(this, mensajeError, "Error de informe", JOptionPane.ERROR_MESSAGE);
                 }

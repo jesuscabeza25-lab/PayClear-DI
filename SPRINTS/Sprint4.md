@@ -89,7 +89,7 @@ Al tratarse de un proyecto multimódulo Maven, primero se ejecuta *Clean and Bui
 
 - **Responsable:** José Luis Segura (`QA Tester / Release Manager`)
 
-He probado el informe de gastos en mi portátil, que no es el ordenador de Guillermo ni el de Jesús, para comprobar que funciona solo con lo que hay en el repositorio, sin instalar nada más. Es la validación cruzada que pide el sprint [1] y, en el fondo, una prueba de portabilidad: comprobar que el programa funciona en un entorno distinto del que se hizo [2].
+He probado el informe de gastos en mi portátil, que no es el ordenador de Guillermo ni el de Jesús, para ver si funciona solo con lo que hay en el repositorio, sin instalar nada más. Es la validación cruzada que pide el sprint [1], o sea, una prueba de portabilidad: que el programa funcione en un equipo distinto del que se hizo [2].
 
 ### Equipo de prueba
 
@@ -220,7 +220,7 @@ Los cambios se integran mediante Pull Request tras verificar la ejecución compl
 
 - **Responsable:** José Luis Segura (`QA Tester / Release Manager`)
 
-He comprobado en mi portátil que los totales del informe cuadran con los gastos y que el informe aguanta filtros raros y listas vacías. He probado la versión del PR #59, que es la que lleva las variables de la 4.2.2 (recuento, suma y media) y la banda de "sin datos". Comprobar que los totales y los recuentos son exactos es una de las tareas del QA en el SOW [1].
+En el SOW, una de mis tareas como QA es comprobar que los totales y los recuentos del informe son exactos [1]. Para eso he probado en mi portátil la versión del PR #59, que es la que lleva las variables de la 4.2.2 (recuento, suma y media) y la banda de "sin datos". He mirado que los totales cuadren con los gastos y que el informe aguante filtros raros y listas vacías.
 
 Para comparar los totales con algo que no dependa de JasperReports he hecho las cuentas aparte con `BigDecimal`, redondeando al céntimo como se hace con la calculadora. Las pruebas de la interfaz las he hecho a mano en la pantalla de Informes.
 
@@ -250,7 +250,7 @@ Para estas pruebas he usado 8 gastos con céntimos (45,00 €, 60,00 €, 25,00 
 | QA-08 | Dos gastos de 10,00 € y 10,25 € | 2 / 20,25 € / 10,13 € | 2 / 20,25 € / 10,12 € | Falla la media por 1 céntimo |
 | QA-09 | Lista de gastos con un gasto `null` dentro | Se ignora el `null` | Se ignora | OK |
 
-Los dos fallos son casos en los que la media acaba justo en medio céntimo (184,04 / 8 = 23,005 y 20,25 / 2 = 10,125). Con la calculadora se redondea hacia arriba y el informe redondea hacia abajo. Pasa porque los importes son `Double` y el patrón `#,##0.00` redondea al par más cercano (`HALF_EVEN`) [12], [13]. Es solo un céntimo, pero la tarea pide que cuadre al céntimo, y con dinero de por medio el redondeo importa: en los bancos hasta está regulado cómo se redondea [14], [15], y hay fallos de cálculo en programas que han salido muy caros [16]. El recuento y la suma salen bien en todas las pruebas.
+Los dos fallos son casos en los que la media acaba justo en medio céntimo (184,04 / 8 = 23,005 y 20,25 / 2 = 10,125). Con la calculadora se redondea hacia arriba y el informe redondea hacia abajo. Pasa porque los importes son `Double` y el patrón `#,##0.00` redondea al par más cercano (`HALF_EVEN`) [12], [13]. El recuento y la suma salen bien en todas las pruebas. Lo de la media es solo un céntimo, pero la tarea pide que cuadre al céntimo, y con dinero el redondeo cuenta: en los bancos está regulado cómo se redondea [14], [15], y ha habido fallos de cálculo en programas que costaron mucho dinero [16].
 
 En la app, con los tres gastos de ejemplo, salen 3 registros, 130,00 € y una media de 43,33 €, que es lo correcto.
 
@@ -292,7 +292,7 @@ Al intentar guardar encima de un PDF de solo lectura sale un aviso y, al cerrarl
 - **QA-16, volumen alto sin probar:** `VistaPrincipal` llama a `setDatosInforme(null, …)`, así que Informes siempre usa los 3 gastos de ejemplo y no los gastos reales del grupo. Mientras sea así no se puede probar el rendimiento con muchos gastos. Lo dejo pendiente para cuando Informes use los gastos reales, o para un test JUnit que genere el informe con muchos gastos simulados.
 - **QA-14, mensaje de error al exportar:** sigue diciendo "Error inesperado al generar el informe: java.io.FileNotFoundException…". Es lo mismo que apunté en la 4.1.4 (QA-12).
 - **Controles durante la exportación:** en `PanelInformes`, mientras se exporta solo se desactiva el botón de exportar, y los desplegables y "Generar informe" siguen activos. Al generar sí se desactiva todo con `setControlesActivos(false)`.
-- **Pruebas JUnit:** no he encontrado pruebas JUnit de `ServicioInformes` en `PayClear/src/test/java`, ni en `main` ni en la rama del PR. Lo que hay es `PruebaFiltrosInformes.java`, un `main` para probarlo a mano. Las pruebas JUnit se lanzan solas con `mvn test` y avisan si algo se rompe [21], [22].
+- **Pruebas JUnit:** en la versión que probé no había pruebas JUnit de `ServicioInformes` en `PayClear/src/test/java`, ni en `main` ni en la rama del PR. Solo estaba `PruebaFiltrosInformes.java`, un `main` para probarlo a mano. Las pruebas JUnit se lanzan solas con `mvn test` y avisan si algo se rompe [21], [22]. Después Guillermo las ha añadido en `ServicioInformesTest.java`.
 
 ### Conclusión
 
@@ -345,7 +345,7 @@ Con los 7 tests pasando en verde en local mediante Maven, abro Pull Request y co
 
 - **Responsable:** José Luis Segura (`QA Tester / Release Manager`)
 
-He probado el informe con el gráfico de la 4.3.2 en mi portátil, que es distinto del de Jesús y del de Guillermo. Quería comprobar que se ve bien sin instalar nada aparte del proyecto y que los porcentajes y los importes del gráfico cuadran con el listado cuando se cambian los filtros.
+He probado el informe con el gráfico de la 4.3.2 en mi portátil, que es distinto del de Jesús y del de Guillermo. Quería ver dos cosas: que se ve bien sin instalar nada aparte del proyecto, y que los porcentajes y los importes del gráfico cuadran con el listado al cambiar los filtros.
 
 ### Equipo y versión probada
 
@@ -389,7 +389,7 @@ Para comprobar los números he hecho las cuentas aparte con `BigDecimal`. Estos 
 | | TRANSPORTE | 12,30 € | 12,3 € | 21,35 % | 21 % |
 | | SUMINISTROS | 0,20 € | 0,2 € | 0,35 % | 0 % (suman 99 %) |
 
-Los importes coinciden siempre. Lo que falla es cómo se muestran: los porcentajes van sin decimales y la leyenda quita los ceros del final.
+Los importes coinciden siempre. El problema está en cómo se muestran: los porcentajes van sin decimales y la leyenda quita los ceros del final.
 
 Con todos los filtros en "Todos", el gráfico reparte los 130,00 € del resumen entre las tres categorías.
 
@@ -423,12 +423,12 @@ Con solo los saldados, SUMINISTROS (0,20 €) sale como "0 %" y los porcentajes 
 
 - **QA-05 y QA-06, porcentajes sin decimales:** el `labelFormat="{2}"` del `pieChart` usa el formato de porcentaje por defecto, que no tiene decimales [25]. Como cada porción se redondea por separado [13], la suma puede dar 99 % o 101 %, y una categoría pequeña sale como "0 %". Se podría mostrar un decimal (46,2 %) o calcular el porcentaje en Java y pasarlo ya formateado en el DTO.
 - **QA-07, formato de la leyenda:** el `{1}` de `legendLabelFormat` no usa el patrón `#,##0.00`. El listado y el resumen ponen "60,20 €" y la leyenda "60,2 €". Lo más sencillo es pasar el importe ya formateado desde Java.
-- **Pruebas JUnit de la 4.3.1:** el texto habla de `ServicioInformesGraficoTest.java`, pero el que hay es `ServicioInformesTest.java`, y solo está en `develop`, no en `main`. En `develop` pasan los 7 tests con `mvn test`.
+- **Pruebas JUnit de la 4.3.1:** cuando lo probé, el texto de la 4.3.1 hablaba de `ServicioInformesGraficoTest.java`, pero el fichero que había era `ServicioInformesTest.java`, y solo estaba en `develop`, no en `main`. En `develop` pasan los 7 tests con `mvn test`. Guillermo ya ha corregido el nombre en su apartado.
 - **Fallos pendientes de la 4.2.3:** en `main` sigue sin arreglar lo que apunté en la 4.2.3. Por ejemplo, la media de los 8 gastos sigue saliendo 23,00 € en vez de 23,01 €. En `develop` ya está arreglado el mensaje de error al exportar, pero todavía no ha llegado a `main`.
 
 ### Conclusión
 
-El gráfico funciona en otro equipo sin instalar nada más. Los importes de cada categoría cuadran con el listado en todos los filtros, con 0 resultados no se rompe nada y en el PDF se ve nítido y con las fuentes incrustadas. Lo que queda es de formato: los porcentajes sin decimales, que a veces no suman 100 %, y los importes de la leyenda sin los dos decimales. No bloquean, pero conviene arreglarlos para que el gráfico y el listado muestren los números igual.
+El gráfico funciona en otro equipo sin instalar nada más. Los importes de cada categoría cuadran con el listado en todos los filtros, con 0 resultados no se rompe nada y en el PDF se ve nítido y con las fuentes incrustadas. Lo que queda por arreglar es de formato: los porcentajes van sin decimales y a veces no suman 100 %, y la leyenda pone los importes sin los dos decimales. No bloquea, pero estaría bien arreglarlo para que el gráfico y el listado enseñen los números igual.
 
 ---
 
