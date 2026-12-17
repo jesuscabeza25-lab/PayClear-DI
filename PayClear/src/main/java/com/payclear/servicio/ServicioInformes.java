@@ -1,20 +1,24 @@
-
 package com.payclear.servicio;
-import com.payclear.modelo.Expense;
+
 import com.payclear.informes.ResumenCategoriaDTO;
+import com.payclear.modelo.Expense;
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.nio.file.AccessDeniedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 import net.sf.jasperreports.engine.JRDataSource;
 import net.sf.jasperreports.engine.JRException;
@@ -32,11 +36,7 @@ import net.sf.jasperreports.engine.util.JRLoader;
  * @author Equipo PayClear
  */
 
-
-
-
 public class ServicioInformes {
-
     public static final String PARAM_PARTICIPANTE = "P_PARTICIPANTE";
     public static final String PARAM_CATEGORIA = "P_CATEGORIA";
     public static final String PARAM_ESTADO = "P_ESTADO";
@@ -45,8 +45,8 @@ public class ServicioInformes {
     public static final String PARAM_TIENE_DATOS_GRAFICO = "P_TIENE_DATOS_GRAFICO";
     public static final String VALOR_TODOS = "Todos";
     public static final String VALOR_TODOS_GRUPOS = "Todos los grupos";
-    public static final String CATEGORIA_GENERAL = "General";
-
+    public static final String CATEGORIA_GENERAL = "GENERAL";
+    
     public Map<String, Object> construirParametrosFiltro(
             String participante,
             String categoria,
@@ -343,7 +343,12 @@ public class ServicioInformes {
         if (rutaDestinoPdf == null || rutaDestinoPdf.trim().isEmpty()) {
             throw new IOException("La ruta de destino del PDF no es válida.");
         }
-        JasperExportManager.exportReportToPdfFile(informe, rutaDestinoPdf);
+        String rutaLimpia = rutaDestinoPdf.trim();
+        Path destino = Path.of(rutaLimpia);
+        if (Files.exists(destino) && !Files.isWritable(destino)) {
+            throw new AccessDeniedException(rutaLimpia);
+        }
+        JasperExportManager.exportReportToPdfFile(informe, rutaLimpia);
     }
 
     public void generarDesdeJasperAsync(
@@ -403,13 +408,41 @@ public class ServicioInformes {
         );
     }
 
-    private String obtenerMensajeControlado(Throwable causa) {
-        if (causa instanceof JRException) {
-            return "Error al procesar el informe JasperReports: " + causa.getMessage();
+    String obtenerMensajeControlado(Throwable causa) {
+        if (causa == null) {
+            return "Error inesperado al generar el informe.";
         }
-        if (causa instanceof IOException) {
-            return "Error de entrada/salida con el archivo del informe: " + causa.getMessage();
+        Throwable actual = causa;
+        Set<Throwable> visitados = new HashSet<>();
+        IOException errorIo = null;
+        JRException errorJr = null;
+
+        while (actual != null && visitados.add(actual)) {
+            if (actual instanceof FileNotFoundException || actual instanceof AccessDeniedException) {
+                return "No se pudo guardar el archivo PDF. Comprueba que tienes permisos de escritura y que el fichero no es de solo lectura ni está abierto en otro programa.";
+            }
+            if (actual instanceof IOException && errorIo == null) {
+                errorIo = (IOException) actual;
+            }
+            if (actual instanceof JRException && errorJr == null) {
+                errorJr = (JRException) actual;
+            }
+            actual = actual.getCause();
         }
-        return "Error inesperado al generar el informe: " + causa.getMessage();
+
+        if (errorIo != null) {
+            return "Error de entrada/salida con el archivo del informe: " + obtenerDetalleSeguro(errorIo);
+        }
+        if (errorJr != null) {
+            return "Error al procesar el informe JasperReports: " + obtenerDetalleSeguro(errorJr);
+        }
+        return "Error inesperado al generar el informe: " + obtenerDetalleSeguro(causa);
+    }
+
+    private String obtenerDetalleSeguro(Throwable error) {
+        if (error == null || error.getMessage() == null || error.getMessage().isBlank()) {
+            return "sin detalle adicional.";
+        }
+        return error.getMessage().trim();
     }
 }
