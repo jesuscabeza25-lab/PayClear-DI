@@ -85,6 +85,22 @@ Al tratarse de un proyecto multimódulo Maven, primero se ejecuta *Clean and Bui
 ![Prueba caracteres jaspersoft](../img/pdf_jaspersoft.png)
 ---
 
+## 4.1.2 Diseño de la plantilla base `.jrxml` y compilación `.jasper`
+- **Responsable:** Jesús Cabeza (UI/UX & Diseño de Informes)
+
+Sobre la tubería configurada en `4.1.1` con **JasperReports 6.21.5**, hemos diseñado y compilado la plantilla principal de estado de cuentas y listado de gastos de PayClear, dejándola lista dentro de los recursos portables del proyecto para su carga desde Java sin rutas locales.
+
+#### Qué se ha hecho
+- **Estructura completa por bandas (CE a):** Creada la plantilla `src/resources/reports/informe_gastos_payclear.jrxml` en **Jaspersoft Studio 6.21.5** utilizando de forma coherente las 6 bandas del informe (`Title`, `Page Header`, `Column Header`, `Detail`, `Summary` y `Page Footer`), dejando reservado el espacio inferior para los totales (`4.2.2`) y el gráfico estadístico (`4.3.2`).
+- **Mapeo de campos y edición XML (CE b, CE f, CE g):** Declarados los campos (`$F{concepto}`, `$F{categoria}`, `$F{pagador}`, `$F{fecha}`, `$F{estado}`, `$F{importe}`) alineados con los atributos del modelo de datos de PayClear (`JRBeanCollectionDataSource`), ajustando manualmente el `.jrxml` para garantizar alineación exacta entre cabeceras y columnas de detalle.
+- **Identidad visual y tipografía portable:** Aplicada la paleta corporativa verde de PayClear (`#1B4332`, `#2D6A4F`, `#E8F5E9`), pie de página con fecha/hora de generación y numeración dinámica (`Página X de Y`), y tipografía **DejaVu Sans** para asegurar la correcta renderización de tildes, `ñ` y el símbolo `€` tanto en el visor como al exportar a PDF.
+- **Compilación y ubicación en recursos:** Compilado el binario `src/resources/reports/informe_gastos_payclear.jasper` con **0 errores y 0 warnings**, accesible desde el classpath mediante `getResourceAsStream("/resources/reports/informe_gastos_payclear.jasper")`.
+
+#### Validación
+1. Compilación limpia en **Jaspersoft Studio 6.21.5** sin advertencias de solapamiento ni desbordamiento de texto.
+2. Verificación de renderizado de caracteres especiales (`áéíóú`, `ñ`, `€`) y formato numérico monetario (`#,##0.00 €`).
+3. Archivos `.jrxml` y `.jasper` versionados en `src/resources/reports/` e integrados mediante Pull Request hacia `main`.
+
 ## 4.1.4 QA de portabilidad del informe base
 
 - **Responsable:** José Luis Segura (`QA Tester / Release Manager`)
