@@ -100,6 +100,20 @@ Sobre la tubería configurada en `4.1.1` con **JasperReports 6.21.5**, hemos dis
 1. Compilación limpia en **Jaspersoft Studio 6.21.5** sin advertencias de solapamiento ni desbordamiento de texto.
 2. Verificación de renderizado de caracteres especiales (`áéíóú`, `ñ`, `€`) y formato numérico monetario (`#,##0.00 €`).
 3. Archivos `.jrxml` y `.jasper` versionados en `src/resources/reports/` e integrados mediante Pull Request hacia `main`.
+---
+
+## 4.1.3 Integración del Visor de Informes (`JRViewer`) y Exportación a PDF
+
+Se ha integrado la plantilla compilada de JasperReports (`informe_gastos_payclear.jasper`) con la aplicación de escritorio de PayClear para permitir la previsualización directa de los informes y su exportación a documento PDF.
+
+#### Aspectos técnicos implementados
+1. **Carga y renderizado desde la aplicación:**
+   - Conexión entre la vista de informes (`PanelInformes`) y `ServicioInformes` para cargar la plantilla compilada `.jasper` desde los recursos del proyecto y rellenarla con la fuente de datos correspondiente (`JRBeanCollectionDataSource` / `JsonDataSource`).
+   - Ejecución asíncrona de la generación del informe mediante `EjecutorAsincrono` para evitar el bloqueo de la interfaz gráfica.
+2. **Previsualización integrada (`JRViewer`):**
+   - Incrustación del visor `JRViewer` dentro de la aplicación de escritorio para consultar el informe completo con navegación por páginas, zoom y diseño fiel a la plantilla.
+3. **Exportación a PDF:**
+   - Implementación de la exportación del `JasperPrint` generado a archivo `.pdf` mediante `JasperExportManager.exportReportToPdfFile`, respetando la maquetación, tipografía portable (`DejaVu Sans`) y saltos de página.
 
 ## 4.1.4 QA de portabilidad del informe base
 
