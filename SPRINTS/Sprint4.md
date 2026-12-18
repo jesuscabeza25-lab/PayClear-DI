@@ -25,6 +25,7 @@
 ## Índice
 
 - [Coevaluación](#coevaluación)
+- [Historias de Usuario (DI)](#historias-de-usuario-di)
 - [4.1.1 Configuración de JasperReports en Maven y `ServicioInformes` base](#411-configuración-de-jasperreports-en-maven-y-servicioinformes-base)
   - [Qué se ha hecho](#qué-se-ha-hecho)
   - [Validación](#validación)
@@ -70,6 +71,31 @@
 
 ---
 
+## Historias de Usuario (DI)
+
+### HU-4.1 · Informe base portable y exportación a PDF
+* **Prioridad MoSCoW:** Must Have
+* **Descripción:** Como usuario de PayClear, quiero generar y exportar el estado de cuentas del grupo en PDF desde la propia aplicación, para poder consultarlo o compartirlo en cualquier equipo sin instalar programas ni librerías externas.
+* **Escenario positivo:** Al pulsar *Generar informe* o *Exportar a PDF*, la aplicación carga la plantilla `.jasper` empaquetada en el classpath de Maven mediante `SwingWorker`, muestra el informe incrustado en `JRViewer` sin congelar la ventana y genera el PDF con las fuentes DejaVu incrustadas (tildes, `ñ` y `€` correctos).
+* **Escenario negativo (Error de escritura / E/S):** Si el archivo PDF de destino está abierto en otro visor o la carpeta no tiene permisos de escritura, `ServicioInformes` lo detecta con `Files.isWritable` y `getCause()` (`FileNotFoundException` / `AccessDeniedException`), muestra un aviso claro al usuario y vuelve a activar los controles sin colgar la aplicación.
+
+---
+
+### HU-4.2 · Filtros dinámicos, totales y doble fuente de datos
+* **Prioridad MoSCoW:** Must Have
+* **Descripción:** Como usuario, quiero filtrar los gastos por participante, categoría o estado (tanto desde los datos en memoria como desde un respaldo JSON) y ver el resumen de totales, para revisar movimientos concretos sin hacer cuentas a mano.
+* **Escenario positivo:** Al seleccionar cualquier combinación de filtros en la interfaz, el servicio normaliza los parámetros `$P{...}`, filtra la fuente de datos activa (`JRBeanCollectionDataSource` o `JsonDataSource`) y JasperReports recalcula en el resumen el número de registros, la suma total y la media (`$V{...}`).
+* **Escenario negativo (0 resultados o filtros vacíos):** Si llegan filtros nulos, vacíos o una combinación que no tiene gastos registrados, el servicio evita cualquier `NullPointerException` y JasperReports activa la banda `No Data`, mostrando un aviso informativo con los filtros aplicados en lugar de una hoja en blanco.
+
+---
+
+### HU-4.3 · Gráfico estadístico de gastos por categoría
+* **Prioridad MoSCoW:** Should Have
+* **Descripción:** Como usuario, quiero ver un gráfico circular con el reparto de gastos por categoría según los filtros que tenga activos, para entender de un vistazo en qué se va el dinero del grupo.
+* **Escenario positivo:** Cuando hay gastos filtrados, Java agrupa los importes por categoría usando `BigDecimal` (`HALF_UP`), inyecta `P_DS_GRAFICO_CATEGORIAS` y `P_TIENE_DATOS_GRAFICO = true`, y la banda `Summary` renderiza el gráfico vectorial (JFreeChart) totalmente nítido en el PDF.
+* **Escenario negativo (Sin datos o categoría vacía):** Si algún gasto viene sin categoría, se agrupa automáticamente bajo `"GENERAL"`. Si el filtro devuelve cero resultados, se pasa un dataset vacío (nunca `null`) con `P_TIENE_DATOS_GRAFICO = false` para ocultar el gráfico de forma segura y evitar errores en JFreeChart.
+
+---
  
 ## 4.1.1 Configuración de JasperReports en Maven y `ServicioInformes` base
 
