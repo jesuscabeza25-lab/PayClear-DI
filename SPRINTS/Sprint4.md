@@ -9,9 +9,9 @@
  
 | Integrante | Nota (%) |
 | :--- | :--- |
-| Guillermo Eugui | % |
-| Jesús Cabeza | % |
-| JoseLuís Segura | % |
+| Guillermo Eugui | 90% |
+| Jesús Cabeza | 60% |
+| JoseLuís Segura | 40% |
 
 | Apartado | Responsable |
 | :--- | :--- |
