@@ -84,7 +84,7 @@
 ### HU-4.2 · Filtros dinámicos, totales y doble fuente de datos
 * **Prioridad MoSCoW:** Must Have
 * **Descripción:** Como usuario, quiero filtrar los gastos por participante, categoría o estado (tanto desde los datos en memoria como desde un respaldo JSON) y ver el resumen de totales, para revisar movimientos concretos sin hacer cuentas a mano.
-* **Escenario positivo:** Al seleccionar cualquier combinación de filtros en la interfaz, el servicio normaliza los parámetros `$P{...}`, filtra la fuente de datos activa (`JRBeanCollectionDataSource` o `JsonDataSource`) y JasperReports recalcula en el resumen el número de registros, la suma total y la media (`$V{...}`).
+* **Escenario positivo:** Al seleccionar cualquier combinación de filtros en la interfaz, el servicio normaliza los parámetros `P{...}`, filtra la fuente de datos activa (`JRBeanCollectionDataSource` o `JsonDataSource`) y JasperReports recalcula en el resumen el número de registros, la suma total y la media (`V{...}`).
 * **Escenario negativo (0 resultados o filtros vacíos):** Si llegan filtros nulos, vacíos o una combinación que no tiene gastos registrados, el servicio evita cualquier `NullPointerException` y JasperReports activa la banda `No Data`, mostrando un aviso informativo con los filtros aplicados en lugar de una hoja en blanco.
 
 ---
@@ -132,7 +132,7 @@ Sobre la estructura multimódulo en Maven y la tubería de **JasperReports 6.21.
 ### Qué se ha hecho
 
 - **Estructura completa por bandas (CE a):** Creada la plantilla `PayClear/src/main/resources/resources/reports/informe_gastos_payclear.jrxml` en **Jaspersoft Studio 6.21.5** utilizando de forma coherente las 6 bandas del informe (`Title`, `Page Header`, `Column Header`, `Detail`, `Summary` y `Page Footer`), dejando reservado el espacio inferior para los totales (`4.2.2`) y el gráfico estadístico (`4.3.2`).
-- **Mapeo de campos y edición XML (CE b, CE f, CE g):** Declarados los campos (`$F{title}`, `$F{category}`, `$F{payerName}`, `$F{dateText}`, `$F{settled}`, `$F{amount}`) alineados con los atributos del modelo de datos de PayClear (`JRBeanCollectionDataSource`), ajustando manualmente el `.jrxml` para garantizar alineación exacta entre cabeceras y columnas de detalle.
+- **Mapeo de campos y edición XML (CE b, CE f, CE g):** Declarados los campos (`F{title}`, `F{category}`, `F{payerName}`, `F{dateText}`, `F{settled}`, `F{amount}`) alineados con los atributos del modelo de datos de PayClear (`JRBeanCollectionDataSource`), ajustando manualmente el `.jrxml` para garantizar alineación exacta entre cabeceras y columnas de detalle.
 - **Identidad visual y tipografía portable:** Aplicada la paleta corporativa verde de PayClear (`#1B4332`, `#2D6A4F`, `#E8F5E9`), pie de página con fecha/hora de generación y numeración dinámica (`Página X de Y`), y tipografía **DejaVu Sans** para asegurar la correcta renderización de tildes, la `ñ` y el símbolo `€` tanto en el visor como al exportar a PDF (aprovechando la dependencia `jasperreports-fonts` configurada en `4.1.1`).
 - **Compilación y ubicación en recursos:** Compilado el binario `PayClear/src/main/resources/resources/reports/informe_gastos_payclear.jasper` con **0 errores y 0 warnings**, accesible desde el classpath mediante `getResourceAsStream("/resources/reports/informe_gastos_payclear.jasper")`.
 
@@ -302,9 +302,9 @@ Partiendo de los parámetros tipados y la lógica de filtrado seguro definidos p
 
 ### Qué se ha hecho
 
-- **Parámetros dinámicos (`$P{...}`):** Declarados los parámetros `P_NOMBRE_GRUPO`, `P_PARTICIPANTE`, `P_CATEGORIA` y `P_ESTADO` en `informe_gastos_payclear.jrxml`. Los valores seleccionados en los `JComboBox` de `PanelInformes` se envían a través de `ServicioInformes` y se muestran en la cabecera del documento (`Title` y `Page Header`) para dejar constancia del contexto filtrado.
-- **Variables de agregación y recálculo (`$V{...}`):**
-  - *Numeración de filas:* Uso de la variable integrada `$V{REPORT_COUNT}` en la banda `Detail`.
+- **Parámetros dinámicos (`P{...}`):** Declarados los parámetros `P_NOMBRE_GRUPO`, `P_PARTICIPANTE`, `P_CATEGORIA` y `P_ESTADO` en `informe_gastos_payclear.jrxml`. Los valores seleccionados en los `JComboBox` de `PanelInformes` se envían a través de `ServicioInformes` y se muestran en la cabecera del documento (`Title` y `Page Header`) para dejar constancia del contexto filtrado.
+- **Variables de agregación y recálculo (`V{...}`):**
+  - *Numeración de filas:* Uso de la variable integrada `V{REPORT_COUNT}` en la banda `Detail`.
   - *Resumen estadístico (`Summary`):* Creación de tres variables calculadas (`V_TOTAL_GASTOS` con `Count`, `V_SUMA_IMPORTE` con `Sum` y `V_MEDIA_GASTO` con `Average`) que se recalculan automáticamente según el subconjunto de gastos filtrados.
 - **Gestión de consultas sin resultados (`NoDataSection`):** Configurada la propiedad `whenNoDataType="NoDataSection"` junto con la banda `<noData>`. Si una combinación de filtros no devuelve registros, el visor y el PDF exportado muestran un aviso claro indicando los filtros activos en lugar de un documento en blanco.
 - **Concurrencia y experiencia de usuario en Swing:** Durante la generación en segundo plano (`SwingWorker` vía `EjecutorAsincrono`), `PanelInformes` deshabilita los desplegables y botones mediante `setControlesActivos(false)` y muestra el `JProgressBar`, reactivándolos al finalizar la renderización en `JRViewer` o al producirse un error controlado.
