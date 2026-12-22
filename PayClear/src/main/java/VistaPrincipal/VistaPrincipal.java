@@ -1,18 +1,12 @@
-
 package VistaPrincipal;
 
 /**
- *
  * @author Equipo PayClear
  */
 public class VistaPrincipal extends javax.swing.JFrame {
     
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(VistaPrincipal.class.getName());
 
-    /**
-     * Creates new form VistaPrincipal
-     */
-    
     public VistaPrincipal() {
         com.formdev.flatlaf.FlatLightLaf.setup();
         initComponents();

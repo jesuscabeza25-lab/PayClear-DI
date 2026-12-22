@@ -32,11 +32,10 @@ import net.sf.jasperreports.engine.data.JsonDataSource;
 import net.sf.jasperreports.engine.util.JRLoader;
 
 /**
- *
  * @author Equipo PayClear
  */
-
 public class ServicioInformes {
+
     public static final String PARAM_PARTICIPANTE = "P_PARTICIPANTE";
     public static final String PARAM_CATEGORIA = "P_CATEGORIA";
     public static final String PARAM_ESTADO = "P_ESTADO";
@@ -46,7 +45,7 @@ public class ServicioInformes {
     public static final String VALOR_TODOS = "Todos";
     public static final String VALOR_TODOS_GRUPOS = "Todos los grupos";
     public static final String CATEGORIA_GENERAL = "GENERAL";
-    
+
     public Map<String, Object> construirParametrosFiltro(
             String participante,
             String categoria,
@@ -102,7 +101,7 @@ public class ServicioInformes {
                 continue;
             }
             String categoria = normalizarCategoria(gasto.getCategory());
-            BigDecimal importe = aBigDecimal(gasto.getAmount());
+            BigDecimal importe = BigDecimal.valueOf(gasto.getAmount()).setScale(2, RoundingMode.HALF_UP);
             acumulado.merge(categoria, importe, BigDecimal::add);
         }
 
@@ -149,11 +148,7 @@ public class ServicioInformes {
         EjecutorAsincrono.ejecutar(
                 () -> generarInformeFiltrado(rutaJasper, gastos, participante, categoria, estado, nombreGrupo),
                 onExito,
-                causa -> {
-                    if (onError != null) {
-                        onError.accept(obtenerMensajeControlado(causa));
-                    }
-                }
+                onErrorControlado(onError)
         );
     }
 
@@ -162,17 +157,12 @@ public class ServicioInformes {
             String rutaJsonRecurso,
             String expresionSeleccion,
             Map<String, Object> parametros) throws JRException, IOException {
-        try (InputStream flujoJasper = getClass().getResourceAsStream(rutaJasper);
-             InputStream flujoJson = getClass().getResourceAsStream(rutaJsonRecurso)) {
-            if (flujoJasper == null) {
-                throw new IOException("No se encontró el archivo compilado en recursos: " + rutaJasper);
-            }
+        JasperReport reporte = cargarJasper(rutaJasper);
+        try (InputStream flujoJson = getClass().getResourceAsStream(rutaJsonRecurso)) {
             if (flujoJson == null) {
                 throw new IOException("No se encontró el archivo JSON en recursos: " + rutaJsonRecurso);
             }
-            JasperReport reporte = (JasperReport) JRLoader.loadObject(flujoJasper);
-            JsonDataSource dataSource = crearJsonDataSource(flujoJson, expresionSeleccion);
-            return rellenarConDataSource(reporte, parametros, dataSource);
+            return rellenarConDataSource(reporte, parametros, crearJsonDataSource(flujoJson, expresionSeleccion));
         }
     }
 
@@ -184,14 +174,9 @@ public class ServicioInformes {
         if (archivoJson == null || !Files.exists(archivoJson)) {
             throw new IOException("No existe el archivo JSON de origen seleccionado.");
         }
-        try (InputStream flujoJasper = getClass().getResourceAsStream(rutaJasper);
-             InputStream flujoJson = Files.newInputStream(archivoJson)) {
-            if (flujoJasper == null) {
-                throw new IOException("No se encontró el archivo compilado en recursos: " + rutaJasper);
-            }
-            JasperReport reporte = (JasperReport) JRLoader.loadObject(flujoJasper);
-            JsonDataSource dataSource = crearJsonDataSource(flujoJson, expresionSeleccion);
-            return rellenarConDataSource(reporte, parametros, dataSource);
+        JasperReport reporte = cargarJasper(rutaJasper);
+        try (InputStream flujoJson = Files.newInputStream(archivoJson)) {
+            return rellenarConDataSource(reporte, parametros, crearJsonDataSource(flujoJson, expresionSeleccion));
         }
     }
 
@@ -205,11 +190,7 @@ public class ServicioInformes {
         EjecutorAsincrono.ejecutar(
                 () -> generarDesdeJsonRecurso(rutaJasper, rutaJsonRecurso, expresionSeleccion, parametros),
                 onExito,
-                causa -> {
-                    if (onError != null) {
-                        onError.accept(obtenerMensajeControlado(causa));
-                    }
-                }
+                onErrorControlado(onError)
         );
     }
 
@@ -223,23 +204,13 @@ public class ServicioInformes {
         EjecutorAsincrono.ejecutar(
                 () -> generarDesdeArchivoJson(rutaJasper, archivoJson, expresionSeleccion, parametros),
                 onExito,
-                causa -> {
-                    if (onError != null) {
-                        onError.accept(obtenerMensajeControlado(causa));
-                    }
-                }
+                onErrorControlado(onError)
         );
     }
 
     public JasperPrint generarDesdeJasper(String rutaRecurso, Map<String, Object> parametros, List<?> datos)
             throws JRException, IOException {
-        try (InputStream flujo = getClass().getResourceAsStream(rutaRecurso)) {
-            if (flujo == null) {
-                throw new IOException("No se encontró el archivo compilado en recursos: " + rutaRecurso);
-            }
-            JasperReport reporte = (JasperReport) JRLoader.loadObject(flujo);
-            return rellenarReporte(reporte, parametros, datos);
-        }
+        return rellenarReporte(cargarJasper(rutaRecurso), parametros, datos);
     }
 
     public JasperPrint generarDesdeJrxml(String rutaRecurso, Map<String, Object> parametros, List<?> datos)
@@ -253,11 +224,119 @@ public class ServicioInformes {
         }
     }
 
+    public void exportarAPdf(JasperPrint informe, String rutaDestinoPdf) throws JRException, IOException {
+        if (informe == null) {
+            throw new JRException("No hay ningún informe cargado para exportar a PDF.");
+        }
+        if (rutaDestinoPdf == null || rutaDestinoPdf.isBlank()) {
+            throw new IOException("La ruta de destino del PDF no es válida.");
+        }
+        String rutaLimpia = rutaDestinoPdf.trim();
+        Path destino = Path.of(rutaLimpia);
+        if (Files.exists(destino) && !Files.isWritable(destino)) {
+            throw new AccessDeniedException(rutaLimpia);
+        }
+        JasperExportManager.exportReportToPdfFile(informe, rutaLimpia);
+    }
+
+    public void generarDesdeJasperAsync(
+            String rutaRecurso,
+            Map<String, Object> parametros,
+            List<?> datos,
+            Consumer<JasperPrint> onExito,
+            Consumer<String> onError) {
+        EjecutorAsincrono.ejecutar(
+                () -> generarDesdeJasper(rutaRecurso, parametros, datos),
+                onExito,
+                onErrorControlado(onError)
+        );
+    }
+
+    public void generarDesdeJrxmlAsync(
+            String rutaRecurso,
+            Map<String, Object> parametros,
+            List<?> datos,
+            Consumer<JasperPrint> onExito,
+            Consumer<String> onError) {
+        EjecutorAsincrono.ejecutar(
+                () -> generarDesdeJrxml(rutaRecurso, parametros, datos),
+                onExito,
+                onErrorControlado(onError)
+        );
+    }
+
+    public void exportarAPdfAsync(
+            JasperPrint informe,
+            String rutaDestinoPdf,
+            Runnable onExito,
+            Consumer<String> onError) {
+        EjecutorAsincrono.ejecutar(
+                () -> {
+                    exportarAPdf(informe, rutaDestinoPdf);
+                    return null;
+                },
+                resultado -> {
+                    if (onExito != null) {
+                        onExito.run();
+                    }
+                },
+                onErrorControlado(onError)
+        );
+    }
+
+    String obtenerMensajeControlado(Throwable causa) {
+        if (causa == null) {
+            return "Error inesperado al generar el informe.";
+        }
+        Throwable actual = causa;
+        // Evita bucles infinitos si getCause() forma un ciclo
+        Set<Throwable> visitados = new HashSet<>();
+        IOException errorIo = null;
+        JRException errorJr = null;
+
+        while (actual != null && visitados.add(actual)) {
+            if (actual instanceof FileNotFoundException || actual instanceof AccessDeniedException) {
+                return "No se pudo guardar el archivo PDF. Comprueba que tienes permisos de escritura y que el fichero no es de solo lectura ni está abierto en otro programa.";
+            }
+            if (actual instanceof IOException && errorIo == null) {
+                errorIo = (IOException) actual;
+            }
+            if (actual instanceof JRException && errorJr == null) {
+                errorJr = (JRException) actual;
+            }
+            actual = actual.getCause();
+        }
+
+        if (errorIo != null) {
+            return "Error de entrada/salida con el archivo del informe: " + obtenerDetalleSeguro(errorIo);
+        }
+        if (errorJr != null) {
+            return "Error al procesar el informe JasperReports: " + obtenerDetalleSeguro(errorJr);
+        }
+        return "Error inesperado al generar el informe: " + obtenerDetalleSeguro(causa);
+    }
+
+    private JasperReport cargarJasper(String rutaRecurso) throws JRException, IOException {
+        try (InputStream flujo = getClass().getResourceAsStream(rutaRecurso)) {
+            if (flujo == null) {
+                throw new IOException("No se encontró el archivo compilado en recursos: " + rutaRecurso);
+            }
+            return (JasperReport) JRLoader.loadObject(flujo);
+        }
+    }
+
+    private Consumer<Throwable> onErrorControlado(Consumer<String> onError) {
+        return causa -> {
+            if (onError != null) {
+                onError.accept(obtenerMensajeControlado(causa));
+            }
+        };
+    }
+
     private JasperPrint rellenarReporte(JasperReport reporte, Map<String, Object> parametros, List<?> datos)
             throws JRException {
         List<?> listaSegura = (datos != null) ? datos : Collections.emptyList();
-        JRBeanCollectionDataSource dataSource = new JRBeanCollectionDataSource(listaSegura);
-        return rellenarConDataSource(reporte, parametros, dataSource);
+        return rellenarConDataSource(reporte, parametros, new JRBeanCollectionDataSource(listaSegura));
     }
 
     private JasperPrint rellenarConDataSource(
@@ -302,16 +381,6 @@ public class ServicioInformes {
         return categoria.trim();
     }
 
-    private BigDecimal aBigDecimal(Number valor) {
-        if (valor == null) {
-            return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
-        }
-        if (valor instanceof BigDecimal) {
-            return ((BigDecimal) valor).setScale(2, RoundingMode.HALF_UP);
-        }
-        return BigDecimal.valueOf(valor.doubleValue()).setScale(2, RoundingMode.HALF_UP);
-    }
-
     private boolean coincideTexto(String valorCampo, String filtroNormalizado) {
         if (VALOR_TODOS.equalsIgnoreCase(filtroNormalizado)) {
             return true;
@@ -334,109 +403,6 @@ public class ServicioInformes {
             return !saldado;
         }
         return true;
-    }
-
-    public void exportarAPdf(JasperPrint informe, String rutaDestinoPdf) throws JRException, IOException {
-        if (informe == null) {
-            throw new JRException("No hay ningún informe cargado para exportar a PDF.");
-        }
-        if (rutaDestinoPdf == null || rutaDestinoPdf.trim().isEmpty()) {
-            throw new IOException("La ruta de destino del PDF no es válida.");
-        }
-        String rutaLimpia = rutaDestinoPdf.trim();
-        Path destino = Path.of(rutaLimpia);
-        if (Files.exists(destino) && !Files.isWritable(destino)) {
-            throw new AccessDeniedException(rutaLimpia);
-        }
-        JasperExportManager.exportReportToPdfFile(informe, rutaLimpia);
-    }
-
-    public void generarDesdeJasperAsync(
-            String rutaRecurso,
-            Map<String, Object> parametros,
-            List<?> datos,
-            Consumer<JasperPrint> onExito,
-            Consumer<String> onError) {
-        EjecutorAsincrono.ejecutar(
-                () -> generarDesdeJasper(rutaRecurso, parametros, datos),
-                onExito,
-                causa -> {
-                    if (onError != null) {
-                        onError.accept(obtenerMensajeControlado(causa));
-                    }
-                }
-        );
-    }
-
-    public void generarDesdeJrxmlAsync(
-            String rutaRecurso,
-            Map<String, Object> parametros,
-            List<?> datos,
-            Consumer<JasperPrint> onExito,
-            Consumer<String> onError) {
-        EjecutorAsincrono.ejecutar(
-                () -> generarDesdeJrxml(rutaRecurso, parametros, datos),
-                onExito,
-                causa -> {
-                    if (onError != null) {
-                        onError.accept(obtenerMensajeControlado(causa));
-                    }
-                }
-        );
-    }
-
-    public void exportarAPdfAsync(
-            JasperPrint informe,
-            String rutaDestinoPdf,
-            Runnable onExito,
-            Consumer<String> onError) {
-        EjecutorAsincrono.ejecutar(
-                () -> {
-                    exportarAPdf(informe, rutaDestinoPdf);
-                    return null;
-                },
-                resultado -> {
-                    if (onExito != null) {
-                        onExito.run();
-                    }
-                },
-                causa -> {
-                    if (onError != null) {
-                        onError.accept(obtenerMensajeControlado(causa));
-                    }
-                }
-        );
-    }
-
-    String obtenerMensajeControlado(Throwable causa) {
-        if (causa == null) {
-            return "Error inesperado al generar el informe.";
-        }
-        Throwable actual = causa;
-        Set<Throwable> visitados = new HashSet<>();
-        IOException errorIo = null;
-        JRException errorJr = null;
-
-        while (actual != null && visitados.add(actual)) {
-            if (actual instanceof FileNotFoundException || actual instanceof AccessDeniedException) {
-                return "No se pudo guardar el archivo PDF. Comprueba que tienes permisos de escritura y que el fichero no es de solo lectura ni está abierto en otro programa.";
-            }
-            if (actual instanceof IOException && errorIo == null) {
-                errorIo = (IOException) actual;
-            }
-            if (actual instanceof JRException && errorJr == null) {
-                errorJr = (JRException) actual;
-            }
-            actual = actual.getCause();
-        }
-
-        if (errorIo != null) {
-            return "Error de entrada/salida con el archivo del informe: " + obtenerDetalleSeguro(errorIo);
-        }
-        if (errorJr != null) {
-            return "Error al procesar el informe JasperReports: " + obtenerDetalleSeguro(errorJr);
-        }
-        return "Error inesperado al generar el informe: " + obtenerDetalleSeguro(causa);
     }
 
     private String obtenerDetalleSeguro(Throwable error) {

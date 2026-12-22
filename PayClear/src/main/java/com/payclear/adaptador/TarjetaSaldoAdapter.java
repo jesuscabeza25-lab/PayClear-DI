@@ -1,10 +1,4 @@
-
 package com.payclear.adaptador;
-
-/**
- *
- * @author DAM2
- */
 
 import com.payclear.componente.TarjetaSaldoParticipante;
 import com.payclear.modelo.Participante;
@@ -12,6 +6,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
+/**
+ * @author Equipo PayClear
+ */
 public class TarjetaSaldoAdapter {
 
     public static TarjetaSaldoParticipante crearTarjeta(

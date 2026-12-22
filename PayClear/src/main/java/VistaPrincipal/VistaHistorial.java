@@ -1,8 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
- */
-
 package VistaPrincipal;
 
 import com.payclear.controlador.ControladorHistorial;
@@ -15,32 +10,21 @@ import javax.swing.Box;
 import javax.swing.JOptionPane;
 
 /**
- *
- * @author josem
+ * @author Equipo PayClear
  */
 public class VistaHistorial extends javax.swing.JFrame {
 
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(VistaHistorial.class.getName());
 
-    /** Creates new form VistaHistorial */
     public VistaHistorial() {
         initComponents();
-        // T-3.6: las filas de la maqueta se cambian por tarjetas ExpenseCardPanel
         controlador = new ControladorHistorial(this);
         controlador.iniciar();
     }
 
-    // ---------- T-3.6: tarjetas de gastos ----------
-
     private ControladorHistorial controlador;
     private final List<ExpenseCardPanel> tarjetasGastos = new ArrayList<>();
 
-    /**
-     * Pinta una tarjeta por cada gasto dentro de pnlMovimientos.
-     * Las tarjetas se crean aquí en código y no en el .form (riesgo R-05).
-     *
-     * @param gastos los gastos que hay que enseñar
-     */
     public void mostrarGastos(List<Expense> gastos) {
         pnlMovimientos.removeAll();
         tarjetasGastos.clear();
@@ -49,48 +33,30 @@ public class VistaHistorial extends javax.swing.JFrame {
                     gasto.getAmount(), gasto.getPayerName(), gasto.getDateText(), gasto.isSettled());
             tarjeta.setCategory(gasto.getCategory());
             tarjeta.addExpenseCardListener(controlador);
-            // Para que en el BoxLayout ocupe todo el ancho pero no crezca de alto
+            // Evita que la tarjeta crezca en vertical dentro del BoxLayout
             tarjeta.setAlignmentX(0.0F);
             tarjeta.setMaximumSize(new Dimension(Integer.MAX_VALUE, tarjeta.getPreferredSize().height));
             tarjetasGastos.add(tarjeta);
             pnlMovimientos.add(tarjeta);
             pnlMovimientos.add(Box.createVerticalStrut(10));
         }
-        // En el .form pnlCard tiene un alto fijo pensado para las 3 filas de la
-        // maqueta. Se quita para que crezca con las tarjetas y no se corte la última
+        // Quita el alto fijo del formulario para que pnlCard crezca con las tarjetas
         pnlCard.setPreferredSize(null);
         pnlMovimientos.revalidate();
         pnlMovimientos.repaint();
     }
 
-    /**
-     * Cambia los textos de arriba con el número de gastos y de pendientes.
-     *
-     * @param totalGastos cuántos gastos hay
-     * @param pendientes cuántos están sin saldar
-     */
     public void actualizarResumen(int totalGastos, int pendientes) {
         lblChipMovimientos.setText(totalGastos + " movimientos");
         lblSubGrupo.setText(pendientes + " pagos pendientes · datos en local");
     }
 
-    /**
-     * Deja seleccionada solo la tarjeta del gasto que se pasa.
-     *
-     * @param expenseId id del gasto seleccionado
-     */
     public void marcarSeleccionada(String expenseId) {
         for (ExpenseCardPanel tarjeta : tarjetasGastos) {
             tarjeta.setSelected(tarjeta.getExpenseId().equals(expenseId));
         }
     }
 
-    /**
-     * Pone la tarjeta como saldada o pendiente.
-     *
-     * @param expenseId id del gasto
-     * @param saldado true si queda saldado
-     */
     public void cambiarSaldado(String expenseId, boolean saldado) {
         ExpenseCardPanel tarjeta = buscarTarjeta(expenseId);
         if (tarjeta != null) {
@@ -98,12 +64,6 @@ public class VistaHistorial extends javax.swing.JFrame {
         }
     }
 
-    /**
-     * Cambia el concepto que se ve en la tarjeta.
-     *
-     * @param expenseId id del gasto
-     * @param concepto el concepto nuevo
-     */
     public void cambiarConcepto(String expenseId, String concepto) {
         ExpenseCardPanel tarjeta = buscarTarjeta(expenseId);
         if (tarjeta != null) {
@@ -111,22 +71,10 @@ public class VistaHistorial extends javax.swing.JFrame {
         }
     }
 
-    /**
-     * Pregunta al usuario el concepto nuevo del gasto.
-     *
-     * @param conceptoActual el concepto que tiene ahora
-     * @return lo que escribe el usuario, o null si cancela
-     */
     public String pedirNuevoConcepto(String conceptoActual) {
         return JOptionPane.showInputDialog(this, "Nuevo concepto del gasto:", conceptoActual);
     }
 
-    /**
-     * Pregunta si de verdad se quiere eliminar el gasto.
-     *
-     * @param concepto el concepto del gasto
-     * @return true si el usuario dice que sí
-     */
     public boolean confirmarEliminar(String concepto) {
         int respuesta = JOptionPane.showConfirmDialog(this, "¿Eliminar el gasto \"" + concepto + "\"?",
                 "Eliminar gasto", JOptionPane.YES_NO_OPTION);
@@ -1086,15 +1034,8 @@ public class VistaHistorial extends javax.swing.JFrame {
         getContentPane().add(pnlEstado, java.awt.BorderLayout.SOUTH);
     }// </editor-fold>//GEN-END:initComponents
 
-    /**
-     * @param args the command line arguments
-     */
     public static void main(String args[]) {
-        /* Set the Nimbus look and feel */
-        // Mismo tema que el resto de la aplicación
         com.formdev.flatlaf.FlatLightLaf.setup();
-
-        /* Create and display the form */
         java.awt.EventQueue.invokeLater(() -> new VistaHistorial().setVisible(true));
     }
 

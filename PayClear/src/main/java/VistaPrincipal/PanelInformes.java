@@ -5,10 +5,13 @@ import com.payclear.servicio.ServicioInformes;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Cursor;
+import java.awt.Desktop;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.BorderFactory;
@@ -23,6 +26,9 @@ import javax.swing.filechooser.FileNameExtensionFilter;
 import net.sf.jasperreports.engine.JasperPrint;
 import net.sf.jasperreports.swing.JRViewer;
 
+/**
+ * @author Equipo PayClear
+ */
 public class PanelInformes extends JPanel {
 
     private final ServicioInformes servicioInformes = new ServicioInformes();
@@ -48,7 +54,6 @@ public class PanelInformes extends JPanel {
         setBackground(new Color(243, 245, 244));
         setLayout(new BorderLayout(0, 14));
 
-        // 1. Barra superior de filtros y botones
         JPanel pnlBarraSuperior = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 12));
         pnlBarraSuperior.setBackground(Color.WHITE);
         pnlBarraSuperior.setBorder(BorderFactory.createLineBorder(new Color(221, 227, 224), 1, true));
@@ -100,7 +105,6 @@ public class PanelInformes extends JPanel {
 
         add(pnlBarraSuperior, BorderLayout.NORTH);
 
-        // 2. Contenedor central donde se incrustará el JRViewer
         pnlContenedorVisor = new JPanel(new BorderLayout());
         pnlContenedorVisor.setBackground(Color.WHITE);
         pnlContenedorVisor.setBorder(BorderFactory.createLineBorder(new Color(221, 227, 224), 1, true));
@@ -112,7 +116,6 @@ public class PanelInformes extends JPanel {
 
         add(pnlContenedorVisor, BorderLayout.CENTER);
 
-        // 3. Barra inferior de progreso y mensajes
         JPanel pnlEstadoInforme = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 6));
         pnlEstadoInforme.setBackground(new Color(243, 245, 244));
 
@@ -139,14 +142,14 @@ public class PanelInformes extends JPanel {
             this.nombreGrupoActual = nombreGrupo;
         }
     }
-    
+
     private void setControlesActivos(boolean activo) {
-    cmbParticipante.setEnabled(activo);
-    cmbCategoria.setEnabled(activo);
-    cmbEstado.setEnabled(activo);
-    btnGenerarInforme.setEnabled(activo);
-    btnExportarPdf.setEnabled(activo && informeActual != null);
-}
+        cmbParticipante.setEnabled(activo);
+        cmbCategoria.setEnabled(activo);
+        cmbEstado.setEnabled(activo);
+        btnGenerarInforme.setEnabled(activo);
+        btnExportarPdf.setEnabled(activo && informeActual != null);
+    }
 
     private void cargarDatosDemoSiVacio() {
         if (listaGastos.isEmpty()) {
@@ -193,7 +196,7 @@ public class PanelInformes extends JPanel {
         );
     }
 
-private void exportarPdf() {
+    private void exportarPdf() {
         if (informeActual == null) {
             return;
         }
@@ -203,12 +206,12 @@ private void exportarPdf() {
         selector.setFileFilter(new FileNameExtensionFilter("Archivos PDF (*.pdf)", "pdf"));
 
         if (selector.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
-            java.nio.file.Path rutaSeleccionada = selector.getSelectedFile().toPath();
+            Path rutaSeleccionada = selector.getSelectedFile().toPath();
             String nombreArchivo = rutaSeleccionada.getFileName().toString();
             if (!nombreArchivo.toLowerCase().endsWith(".pdf")) {
                 rutaSeleccionada = rutaSeleccionada.resolveSibling(nombreArchivo + ".pdf");
             }
-            final java.nio.file.Path rutaFinal = java.nio.file.Paths.get(rutaSeleccionada.toAbsolutePath().toString());
+            Path rutaFinal = rutaSeleccionada.toAbsolutePath();
 
             btnExportarPdf.setEnabled(false);
             pgbCarga.setVisible(true);
@@ -229,10 +232,10 @@ private void exportarPdf() {
                                 JOptionPane.YES_NO_OPTION,
                                 JOptionPane.INFORMATION_MESSAGE
                         );
-                        if (opcion == JOptionPane.YES_OPTION && java.awt.Desktop.isDesktopSupported()) {
+                        if (opcion == JOptionPane.YES_OPTION && Desktop.isDesktopSupported()) {
                             try {
-                                java.awt.Desktop.getDesktop().open(rutaFinal.toFile());
-                            } catch (java.io.IOException ex) {
+                                Desktop.getDesktop().open(rutaFinal.toFile());
+                            } catch (IOException ex) {
                                 JOptionPane.showMessageDialog(this, "No se pudo abrir el visor de PDF: " + ex.getMessage(), "Aviso", JOptionPane.WARNING_MESSAGE);
                             }
                         }

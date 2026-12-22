@@ -1,14 +1,10 @@
-
 package com.payclear.informes;
 
 import java.math.BigDecimal;
 
 /**
- *
  * @author Equipo PayClear
  */
-
-
 public class ResumenCategoriaDTO {
 
     private final String categoria;

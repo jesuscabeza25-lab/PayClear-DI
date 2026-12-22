@@ -7,12 +7,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Controlador de la vista de historial (T-3.6).
- *
- * Tiene la lista de gastos (el modelo) y escucha las tarjetas
- * ExpenseCardPanel. Cuando el usuario hace algo en una tarjeta, aquí se
- * cambia el gasto y después se le dice a la vista qué tiene que enseñar.
- *
  * @author Equipo PayClear
  */
 public class ControladorHistorial implements ExpenseCardListener {
@@ -20,20 +14,11 @@ public class ControladorHistorial implements ExpenseCardListener {
     private final VistaHistorial vista;
     private final List<Expense> gastos;
 
-    /**
-     * Crea el controlador de la vista de historial.
-     *
-     * @param vista la vista que controla
-     */
     public ControladorHistorial(VistaHistorial vista) {
         this.vista = vista;
         this.gastos = new ArrayList<>();
     }
 
-    /**
-     * Carga los gastos del grupo y los enseña en la vista.
-     * De momento son los mismos datos que tenía la maqueta del historial.
-     */
     public void iniciar() {
         gastos.add(new Expense("g1", "Cena en restaurante", 50.0, "Guillermo", "22/11/2026", "COMIDA", false));
         gastos.add(new Expense("g2", "Compra compartida de piso", 40.0, "José Luis", "20/11/2026", "CASA", false));
@@ -44,7 +29,6 @@ public class ControladorHistorial implements ExpenseCardListener {
 
     @Override
     public void onCardSelected(String expenseId) {
-        // Solo se queda seleccionada la tarjeta que se ha pulsado
         vista.marcarSeleccionada(expenseId);
     }
 
@@ -54,7 +38,6 @@ public class ControladorHistorial implements ExpenseCardListener {
         if (gasto == null) {
             return;
         }
-        // Primero se cambia el modelo y luego la tarjeta
         gasto.setSettled(newSettledState);
         vista.cambiarSaldado(expenseId, newSettledState);
         vista.actualizarResumen(gastos.size(), contarPendientes());
@@ -67,7 +50,6 @@ public class ControladorHistorial implements ExpenseCardListener {
             return;
         }
         String nuevoConcepto = vista.pedirNuevoConcepto(gasto.getTitle());
-        // Si cancela o lo deja vacío no se cambia nada
         if (nuevoConcepto == null || nuevoConcepto.isBlank()) {
             return;
         }

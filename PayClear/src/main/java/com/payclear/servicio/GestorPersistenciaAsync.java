@@ -1,16 +1,13 @@
-
 package com.payclear.servicio;
-
-/**
- *
- * @author Equipo PayClear
- */
 
 import com.payclear.modelo.Grupo;
 import com.payclear.persistencia.RepositorioPayClear;
 import java.util.List;
 import java.util.function.Consumer;
 
+/**
+ * @author Equipo PayClear
+ */
 public class GestorPersistenciaAsync {
 
     private final RepositorioPayClear repositorio;

@@ -1,14 +1,11 @@
-
 package com.payclear.modelo;
-
-/**
- *
- * @author Equipo PayClear
- */
 
 import java.io.Serializable;
 import java.time.LocalDate;
 
+/**
+ * @author Equipo PayClear
+ */
 public class Gasto implements Serializable {
 
     private static final long serialVersionUID = 1L;

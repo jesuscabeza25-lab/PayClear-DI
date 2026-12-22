@@ -1,16 +1,13 @@
-
 package com.payclear.adaptador;
-
-/**
- *
- * @author Equipo PayClear
- */
 
 import com.payclear.modelo.Gasto;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.table.AbstractTableModel;
 
+/**
+ * @author Equipo PayClear
+ */
 public class GastoTableModel extends AbstractTableModel {
 
     private final String[] columnas = {"Concepto", "Pagador", "Importe", "Fecha"};
@@ -43,17 +40,12 @@ public class GastoTableModel extends AbstractTableModel {
     @Override
     public Object getValueAt(int rowIndex, int columnIndex) {
         Gasto gasto = gastos.get(rowIndex);
-        switch (columnIndex) {
-            case 0:
-                return gasto.getConcepto();
-            case 1:
-                return gasto.getPagador();
-            case 2:
-                return String.format("%.2f €", gasto.getImporte());
-            case 3:
-                return gasto.getFecha() != null ? gasto.getFecha().toString() : "";
-            default:
-                return "";
-        }
+        return switch (columnIndex) {
+            case 0 -> gasto.getConcepto();
+            case 1 -> gasto.getPagador();
+            case 2 -> String.format("%.2f €", gasto.getImporte());
+            case 3 -> gasto.getFecha() != null ? gasto.getFecha().toString() : "";
+            default -> "";
+        };
     }
 }

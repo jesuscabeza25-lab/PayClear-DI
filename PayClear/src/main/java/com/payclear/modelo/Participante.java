@@ -1,13 +1,10 @@
-
 package com.payclear.modelo;
-
-/**
- *
- * @author Equipo PayClear
- */
 
 import java.io.Serializable;
 
+/**
+ * @author Equipo PayClear
+ */
 public class Participante implements Serializable {
 
     private static final long serialVersionUID = 1L;

@@ -1,15 +1,12 @@
-
 package com.payclear.servicio;
-
-/**
- *
- * @author Equipo PayClear
- */
 
 import java.util.concurrent.Callable;
 import java.util.function.Consumer;
 import javax.swing.SwingWorker;
 
+/**
+ * @author Equipo PayClear
+ */
 public class EjecutorAsincrono {
 
     public static <T> void ejecutar(

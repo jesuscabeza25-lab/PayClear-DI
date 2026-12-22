@@ -1,10 +1,4 @@
-
 package com.payclear.persistencia;
-
-/**
- *
- * @author Equipo PayClear
- */
 
 import com.payclear.modelo.Grupo;
 import java.io.IOException;
@@ -16,6 +10,9 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * @author Equipo PayClear
+ */
 public class RepositorioLocal implements RepositorioPayClear {
 
     private final Path archivoDatos;

@@ -1,15 +1,11 @@
-
 package com.payclear.modelo;
 
 import java.io.Serializable;
 import java.util.Objects;
 
 /**
- *
  * @author Equipo PayClear
  */
-
-
 public class Expense implements Serializable {
 
     private static final long serialVersionUID = 1L;
@@ -103,10 +99,9 @@ public class Expense implements Serializable {
         if (this == o) {
             return true;
         }
-        if (!(o instanceof Expense)) {
+        if (!(o instanceof Expense expense)) {
             return false;
         }
-        Expense expense = (Expense) o;
         return Objects.equals(id, expense.id);
     }
 

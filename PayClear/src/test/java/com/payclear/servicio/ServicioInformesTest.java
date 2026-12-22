@@ -1,4 +1,3 @@
-
 package com.payclear.servicio;
 
 import com.payclear.modelo.Expense;
@@ -17,10 +16,8 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- *
- * @author DAM2
+ * @author Equipo PayClear
  */
-
 class ServicioInformesTest {
 
     private final ServicioInformes servicio = new ServicioInformes();

@@ -13,6 +13,9 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
 
+/**
+ * @author Equipo PayClear
+ */
 public class ExpenseCardTestHarness {
 
     private static final List<ExpenseCardPanel> tarjetas = new ArrayList<>();
@@ -25,7 +28,7 @@ public class ExpenseCardTestHarness {
             panelTarjetas = new JPanel(new GridLayout(0, 1, 0, 10));
             panelTarjetas.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
 
-            tarjetas.add(new ExpenseCardPanel()); // valores por defecto (CA-01)
+            tarjetas.add(new ExpenseCardPanel());
             tarjetas.add(new ExpenseCardPanel("g1", "Cena Supermercado Mercadona", 48.5, "Jesús", "22/11/2026", false));
 
             ExpenseCardPanel saldada = new ExpenseCardPanel("g2", "Gasolina viaje", 60, "Guillermo", "20/11/2026", true);
@@ -37,11 +40,9 @@ public class ExpenseCardTestHarness {
             tarjetas.add(seleccionada);
 
             ExpenseCardPanel bloqueada = new ExpenseCardPanel("g4", "Importe negativo", -12, "Sofía", "17/11/2026", false);
-            bloqueada.setEnabled(false); // CA-03 (0,00 €) y CA-06
+            bloqueada.setEnabled(false);
             tarjetas.add(bloqueada);
 
-            // T-3.3: esta ventana hace de controladorDePrueba. Escucha las tarjetas,
-            // escribe cada evento abajo y decide qué hacer con él
             ExpenseCardListener controladorDePrueba = new ExpenseCardListener() {
                 @Override
                 public void onCardSelected(String expenseId) {
